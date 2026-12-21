@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<div class="mx-auto mt-16 max-w-sm card">
+  <h1 class="h1">Backlog Desk</h1>
+  <form method="post">{% csrf_token %}
+    {{ form.as_div }}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn w-full justify-center">Log in</button>
+  </form>
+</div>
+{% endblock %}

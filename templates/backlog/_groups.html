@@ -1,0 +1,7 @@
+<div class="card overflow-x-auto"><h2 class="h2">By {{ title }}</h2>
+<table class="tbl"><thead><tr><th>{{ title|capfirst }}</th><th>Open items</th><th>Open points</th><th>Done (last 90 days incl.)</th><th>Overdue</th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{{ r.name }}</td><td>{{ r.count }}</td><td>{{ r.points_open|floatformat:"-1" }}</td>
+<td><div class="flex items-center gap-2"><div class="h-2 w-24 rounded bg-slate-100"><div class="h-2 rounded bg-indigo-500" style="width: {{ r.pct_done }}%"></div></div><span class="text-xs">{{ r.pct_done }}%</span></div></td>
+<td>{% if r.overdue %}<span class="pill bg-red-100 text-red-800">{{ r.overdue }}</span>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5" class="muted">No items.</td></tr>{% endfor %}
+</tbody></table></div>

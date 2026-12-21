@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="max-w-lg card">
+  <h1 class="h1">{{ title }}</h1>
+  <form method="post">{% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form.visible_fields %}{% if not field.name|slice:":6" == "share_" %}<div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}
+    <h2 class="h2 mt-4">Share per team</h2>
+    <p class="muted mb-2">Default % of this person's time for each team. 0 means not in that team.</p>
+    {% for field in form.share_fields %}<div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
+    <button class="btn">Save</button> <a class="btn-light" href="{% url 'teams' %}">Cancel</a>
+  </form>
+</div>
+{% endblock %}

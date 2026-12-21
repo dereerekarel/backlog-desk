@@ -1,0 +1,49 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Backlog Desk{% endblock %} · Backlog Desk</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script src="{% static 'js/htmx.min.js' %}" defer></script>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+{% if user.is_authenticated %}
+<header class="border-b border-slate-200 bg-white">
+  <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 text-sm">
+    <a href="{% url 'home' %}" class="font-semibold text-indigo-700">Backlog Desk</a>
+    <nav class="flex flex-wrap gap-x-4 gap-y-1">
+      <a class="hover:text-indigo-700" href="{% url 'backlog' %}">Backlog</a>
+      <a class="hover:text-indigo-700" href="{% url 'priorities' %}">Priorities</a>
+      <a class="hover:text-indigo-700" href="{% url 'epics' %}">Epics</a>
+      <a class="hover:text-indigo-700" href="{% url 'falling_behind' %}">Falling behind</a>
+      <a class="hover:text-indigo-700" href="{% url 'source_solution' %}">Source &amp; solution</a>
+      <a class="hover:text-indigo-700" href="{% url 'architecture' %}">Architecture</a>
+      <span class="text-slate-300">|</span>
+      <a class="hover:text-indigo-700" href="{% url 'capacity' %}">Capacity</a>
+      <a class="hover:text-indigo-700" href="{% url 'split' %}">Sprint split</a>
+      <a class="hover:text-indigo-700" href="{% url 'teams' %}">Teams</a>
+      {% if is_sm %}<span class="text-slate-300">|</span>
+      <a class="hover:text-indigo-700" href="{% url 'users' %}">Users</a>
+      <a class="hover:text-indigo-700" href="{% url 'settings' %}">Settings</a>{% endif %}
+    </nav>
+    <div class="ml-auto flex items-center gap-3">
+      <form method="post" action="{% url 'refresh' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn-light" title="Read fresh data from Jira">Refresh</button></form>
+      <a class="hover:text-indigo-700" href="{% url 'my_token' %}">{{ user.username }} ({% if is_sm %}SM{% else %}PO{% endif %})</a>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="text-slate-500 hover:text-slate-800">Log out</button></form>
+    </div>
+  </div>
+</header>
+{% endif %}
+<main class="mx-auto max-w-7xl px-4 py-6">
+  {% if user.is_authenticated and not has_jira_token %}
+  <div class="mb-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-2 text-sm">Add your Jira email and API token under <a class="link" href="{% url 'my_token' %}">My Jira token</a> to see Jira data.</div>
+  {% endif %}
+  {% for message in messages %}
+  <div class="mb-4 rounded-md border px-4 py-2 text-sm {% if message.tags == 'error' %}border-red-300 bg-red-50{% elif message.tags == 'warning' %}border-amber-300 bg-amber-50{% else %}border-emerald-300 bg-emerald-50{% endif %}">{{ message }}</div>
+  {% endfor %}
+  {% if error %}<div class="mb-4 rounded-md border border-red-300 bg-red-50 px-4 py-2 text-sm">{{ error }}</div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

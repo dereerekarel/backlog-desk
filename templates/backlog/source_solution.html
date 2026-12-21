@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Source & solution{% endblock %}
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center gap-3">
+  <h1 class="h1 mb-0">Source &amp; solution</h1>
+  {% if teams %}<form method="get"><select name="team" class="w-auto rounded-md border border-slate-300 px-2 py-1 text-sm" onchange="this.form.submit()"><option value="">All teams</option>{% for t in teams %}<option {% if t == team %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></form>{% endif %}
+</div>
+{% if by_solution is not None %}
+<div class="grid gap-6 lg:grid-cols-2">
+  {% include "backlog/_groups.html" with title="solution" rows=by_solution %}
+  {% include "backlog/_groups.html" with title="source" rows=by_source %}
+</div>
+<div class="card mt-6 overflow-x-auto"><h2 class="h2">External requests</h2>
+<table class="tbl"><thead><tr><th>Key</th><th>Summary</th><th>Team</th><th>Solution</th><th>Status</th><th>Due</th><th>Epic</th></tr></thead><tbody>
+{% for item in external %}<tr><td>{% include "_key.html" %}</td><td>{{ item.summary }}</td><td>{{ item.project }}</td><td>{{ item.solution }}</td><td>{{ item.status }}</td>
+<td class="whitespace-nowrap {% if item.due and item.due < today %}text-red-700{% endif %}">{{ item.due|date:"d M Y"|default:"–" }}</td>
+<td>{% if item.parent_key %}<a class="link text-xs" href="{% url 'epic_detail' item.parent_key %}">{{ item.parent_key }}</a>{% else %}<span class="text-amber-600 text-xs">not triaged</span>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="7" class="muted">No open external requests.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endif %}
+{% endblock %}

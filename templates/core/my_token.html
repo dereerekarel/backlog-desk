@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}My Jira token{% endblock %}
+{% block content %}
+<div class="max-w-lg card">
+  <h1 class="h1">My Jira token</h1>
+  <p class="muted mb-4">Backlog Desk talks to Jira with your own token, so Jira history shows you as the person who made a change. The token is stored encrypted.{% if profile.has_jira_token %} A token is saved.{% endif %}</p>
+  <form method="post">{% csrf_token %}{{ form.as_div }}<button class="btn">Save and test</button></form>
+</div>
+{% endblock %}

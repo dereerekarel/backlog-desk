@@ -1,0 +1,64 @@
+# Minimal OpenShift objects. Create the secret first:
+#   oc create secret generic backlog-desk \
+#     --from-literal=SECRET_KEY=$(openssl rand -hex 32) \
+#     --from-literal=DJANGO_SUPERUSER_USERNAME=admin \
+#     --from-literal=DJANGO_SUPERUSER_PASSWORD='choose-a-password'
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: backlog-desk-data
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backlog-desk
+spec:
+  replicas: 1            # SQLite: keep exactly one pod
+  strategy:
+    type: Recreate       # never two pods on the same SQLite file
+  selector:
+    matchLabels: {app: backlog-desk}
+  template:
+    metadata:
+      labels: {app: backlog-desk}
+    spec:
+      containers:
+        - name: web
+          image: backlog-desk:latest   # replace with your registry path
+          ports: [{containerPort: 8000}]
+          env:
+            - {name: ALLOWED_HOSTS, value: "backlog-desk.apps.example.com"}
+            - {name: CSRF_TRUSTED_ORIGINS, value: "https://backlog-desk.apps.example.com"}
+          envFrom:
+            - secretRef: {name: backlog-desk}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+          readinessProbe:
+            httpGet: {path: /healthz, port: 8000}
+          livenessProbe:
+            httpGet: {path: /healthz, port: 8000}
+            initialDelaySeconds: 20
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: backlog-desk-data}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backlog-desk
+spec:
+  selector: {app: backlog-desk}
+  ports: [{port: 8000, targetPort: 8000}]
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: backlog-desk
+spec:
+  to: {kind: Service, name: backlog-desk}
+  tls: {termination: edge, insecureEdgeTerminationPolicy: Redirect}

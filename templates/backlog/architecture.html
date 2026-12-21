@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Architecture{% endblock %}
+{% block content %}
+<h1 class="h1">Architecture questions and deliverables</h1>
+<p class="muted mb-4">Items in each team's architecture delivery sprint. Items with the label "{{ label }}" are questions, the rest are deliverables. Sorted by Jira priority, then due date.</p>
+{% for b in blocks %}
+<div class="card mb-6 overflow-x-auto"><h2 class="h2">{{ b.team.name }} <span class="muted font-normal">sprint "{{ b.team.architecture_sprint }}"</span></h2>
+<table class="tbl"><thead><tr><th>Kind</th><th>Priority</th><th>Key</th><th>Summary</th><th>Owner</th><th>Due</th><th>Status</th><th>Blocks</th></tr></thead><tbody>
+{% for r in b.rows %}<tr><td><span class="pill {% if r.kind == 'Question' %}bg-sky-100 text-sky-800{% else %}bg-violet-100 text-violet-800{% endif %}">{{ r.kind }}</span></td>
+<td>{{ r.item.priority }}</td><td>{% include "_key.html" with item=r.item %}</td><td>{{ r.item.summary }}</td><td>{{ r.item.assignee|default:"–" }}</td>
+<td class="whitespace-nowrap {% if r.item.due and r.item.due < today %}text-red-700{% endif %}">{{ r.item.due|date:"d M Y"|default:"–" }}</td><td>{{ r.item.status }}</td>
+<td>{% for k in r.item.blocks %}<a class="link text-xs" href="{% url 'epic_detail' k %}">{{ k }}</a> {% endfor %}</td></tr>
+{% empty %}<tr><td colspan="8" class="muted">Nothing open in this sprint.</td></tr>{% endfor %}
+</tbody></table></div>
+{% empty %}
+{% if blocks is not None %}<div class="card muted">No team has an architecture sprint yet. The scrum master sets its name on the team.</div>{% endif %}
+{% endfor %}
+{% endblock %}

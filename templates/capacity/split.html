@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Sprint split{% endblock %}
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center gap-3">
+  <h1 class="h1 mb-0">Sprint split</h1>
+  <form method="get" class="flex gap-2">
+    <select name="team" class="w-auto rounded-md border border-slate-300 px-2 py-1 text-sm" onchange="this.form.sprint && (this.form.sprint.value=''); this.form.submit()">
+      {% for t in teams %}<option value="{{ t.pk }}" {% if t == team %}selected{% endif %}>{{ t.name }}</option>{% endfor %}
+    </select>
+    {% if sprints %}<select name="sprint" class="w-auto rounded-md border border-slate-300 px-2 py-1 text-sm" onchange="this.form.submit()">
+      {% for s in sprints %}<option value="{{ s.pk }}" {% if s == sprint %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+    </select>{% endif %}
+  </form>
+</div>
+{% if not sprint %}
+<div class="card muted">No upcoming sprint for this team yet.</div>
+{% elif groups %}
+<div class="mb-4 grid gap-4 sm:grid-cols-4">
+  <div class="card"><div class="muted">Build capacity</div><div class="text-xl font-semibold">{{ cap.build|floatformat:1 }} md</div></div>
+  <div class="card"><div class="muted">Capacity in points</div><div class="text-xl font-semibold">{{ capacity_points|floatformat:0|default:"–" }}</div><div class="text-xs text-slate-500">{% if rate %}{{ rate|floatformat:2 }} points per manday{% else %}no velocity yet{% endif %}</div></div>
+  <div class="card"><div class="muted">Planned points</div><div class="text-xl font-semibold">{{ planned|floatformat:0 }}</div></div>
+  <div class="card"><div class="muted">Items without points</div><div class="text-xl font-semibold">{{ unpointed|length }}</div></div>
+</div>
+<div class="grid gap-6 lg:grid-cols-3">
+  {% for title, rows in groups %}
+  <div class="card">
+    <h2 class="h2">By {{ title|lower }}</h2>
+    <ul class="space-y-2">
+      {% for r in rows %}
+      <li>
+        <div class="flex justify-between text-sm"><span class="{% if r.unused %}text-slate-400{% endif %}">{{ r.name }}</span><span class="text-slate-500">{{ r.points|floatformat:0 }} pt{% if r.mandays %} · {{ r.mandays|floatformat:1 }} md{% endif %} · {{ r.pct|floatformat:0 }}%</span></div>
+        <div class="mt-1 h-2 rounded bg-slate-100"><div class="h-2 rounded {% if r.unused %}bg-slate-300{% else %}bg-indigo-500{% endif %}" style="width: {% if r.pct > 100 %}100{% else %}{{ r.pct|floatformat:0 }}{% endif %}%"></div></div>
+      </li>
+      {% empty %}<li class="muted">Nothing planned in this sprint yet.</li>{% endfor %}
+    </ul>
+  </div>
+  {% endfor %}
+</div>
+{% if unpointed %}<p class="mt-4 text-sm text-amber-700">{{ unpointed|length }} item(s) have no story points and are missing from the split: {% for i in unpointed %}{% include "_key.html" with item=i %}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+{% endif %}
+{% endblock %}

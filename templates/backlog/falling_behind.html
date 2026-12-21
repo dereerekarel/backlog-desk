@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Falling behind{% endblock %}
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center gap-3">
+  <h1 class="h1 mb-0">Falling behind</h1>
+  <div class="flex gap-1">
+    <a href="?tab=due" class="{% if tab != 'gaps' %}btn{% else %}btn-light{% endif %}">Due within horizon</a>
+    <a href="?tab=gaps" class="{% if tab == 'gaps' %}btn{% else %}btn-light{% endif %}">Data gaps</a>
+  </div>
+  {% if tab != 'gaps' %}
+  <form method="get" class="ml-auto flex items-center gap-2 text-sm">
+    <span class="text-slate-500">Horizon</span>
+    {% for value, label in horizons %}<a class="{% if horizon == value %}btn{% else %}btn-light{% endif %}" href="?horizon={{ value }}">{{ label }}</a>{% endfor %}
+    <input type="date" name="horizon" value="{{ horizon_end|date:'Y-m-d' }}" class="w-auto rounded-md border border-slate-300 px-2 py-1">
+    <button class="btn-light">Set date</button>
+  </form>
+  {% endif %}
+</div>
+{% if tab == 'gaps' %}
+<p class="muted mb-3">Open items whose data is missing or conflicts with their epic. Fix these in Jira so forecasts and the sprint split are right.</p>
+<div class="card overflow-x-auto"><table class="tbl"><thead><tr><th>Key</th><th>Summary</th><th>Team</th><th>Problems</th></tr></thead><tbody>
+{% for g in gaps %}<tr><td>{% include "_key.html" with item=g.item %}</td><td>{{ g.item.summary }}</td><td>{{ g.item.project }}</td><td>{{ g.problems|join:", " }}</td></tr>
+{% empty %}<tr><td colspan="4" class="muted">No data gaps.</td></tr>{% endfor %}
+</tbody></table></div>
+{% elif rows is not None %}
+<p class="muted mb-3">Everything not done and due by {{ horizon_end|date:"d M Y" }}. Per team, items are taken in due date order; at each due date the story points still needed are compared with the team's build capacity until then.</p>
+{% if epics %}
+<div class="card mb-4"><h2 class="h2">Epics affected</h2><div class="flex flex-wrap gap-3 text-sm">
+{% for e in epics %}<span><a class="link" href="{% url 'epic_detail' e.key %}">{{ e.key }}</a> {{ e.summary|truncatechars:40 }} {% include "_status.html" with status=e.status %}</span>{% endfor %}
+</div></div>
+{% endif %}
+<div class="card overflow-x-auto"><table class="tbl"><thead><tr><th>Forecast</th><th>Key</th><th>Summary</th><th>Team</th><th>Epic</th><th>Due</th><th>Points</th><th>Needed / available by due date</th><th>Assignee</th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{% include "_status.html" with status=r.status %}{% if r.days_late %}<div class="text-xs text-red-700">{{ r.days_late }} day(s) late</div>{% endif %}</td>
+<td>{% include "_key.html" with item=r.item %}</td><td>{{ r.item.summary }}</td><td>{{ r.item.project }}</td>
+<td>{% if r.item.parent_key %}<a class="link text-xs" href="{% url 'epic_detail' r.item.parent_key %}">{{ r.item.parent_key }}</a>{% endif %}</td>
+<td class="whitespace-nowrap">{{ r.item.due|date:"d M Y" }}</td><td>{% if r.item.has_points %}{{ r.item.points|floatformat:"-1" }}{% else %}<span class="text-amber-600">none</span>{% endif %}</td>
+<td class="text-xs">{% if r.available is not None %}{{ r.needed|floatformat:0 }} / {{ r.available|floatformat:0 }} pt{% else %}–{% endif %}</td><td>{{ r.item.assignee }}</td></tr>
+{% empty %}<tr><td colspan="9" class="muted">Nothing due in this horizon.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endif %}
+{% endblock %}

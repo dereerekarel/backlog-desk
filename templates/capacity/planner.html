@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Day planner {{ team.name }}{% endblock %}
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center gap-3">
+  <h1 class="h1 mb-0">Day planner</h1>
+  <form method="get" class="flex gap-2" onchange="window.location=this.querySelector('[name=t]').value">
+    <select name="t" class="w-auto rounded-md border border-slate-300 px-2 py-1 text-sm">
+      {% for t in teams %}<option value="{% url 'planner_team' t.pk %}" {% if t == team %}selected{% endif %}>{{ t.name }}</option>{% endfor %}
+    </select>
+  </form>
+  {% if sprints %}
+  <form method="get" onchange="window.location=this.querySelector('[name=s]').value">
+    <select name="s" class="w-auto rounded-md border border-slate-300 px-2 py-1 text-sm">
+      {% for s in sprints %}<option value="{% url 'planner' team.pk s.pk %}" {% if s == sprint %}selected{% endif %}>{{ s.name }} ({{ s.start|date:"d M" }} to {{ s.end|date:"d M" }})</option>{% endfor %}
+    </select>
+  </form>
+  {% endif %}
+  {% if is_sm %}
+  <form method="post" action="{% url 'sprints_sync' team.pk %}">{% csrf_token %}<button class="btn-light">Read sprints from Jira</button></form>
+  {% if sprint %}<form method="post" action="{% url 'roster_fill' team.pk sprint.pk %}">{% csrf_token %}<button class="btn">Fill run roster ({{ team.run_fte }} FTE)</button></form>{% endif %}
+  {% endif %}
+</div>
+{% if not sprint %}
+<div class="card muted">No upcoming sprint with dates for {{ team.name }}.{% if is_sm %} Click "Read sprints from Jira", and make sure the next sprint has a start and end date in Jira.{% endif %}</div>
+{% else %}
+<div class="mb-3 flex flex-wrap gap-4 text-xs">
+  <span><span class="pill bg-indigo-500 text-white">B</span> Build</span>
+  <span><span class="pill bg-orange-400 text-white">R</span> Run</span>
+  <span><span class="pill bg-teal-500 text-white">T</span> Training</span>
+  <span><span class="pill bg-slate-400 text-white">L</span> Leave</span>
+  <span><span class="pill bg-slate-100 text-slate-500">O</span> Other team</span>
+  <span><span class="pill bg-indigo-50 text-indigo-400">·</span> Not planned, counts as Build by team share</span>
+  {% if is_sm %}<span class="muted">Click a half day to change it: Build, Run, Training, Leave, empty.</span>{% endif %}
+</div>
+<div class="card overflow-x-auto">
+  <table class="text-sm">
+    <thead>
+      <tr><th class="px-2 text-left text-xs text-slate-500">Member</th>{% for d in days %}<th colspan="2" class="px-1 text-center text-xs font-medium {% if d.weekday == 0 %}border-l border-slate-200{% endif %}">{{ d|date:"D" }}<br>{{ d|date:"d/m" }}</th>{% endfor %}</tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr><td class="whitespace-nowrap px-2 py-1">{{ row.membership.member.name }} <span class="text-xs text-slate-400">{{ row.membership.share }}%</span></td>
+        {% for cell in row.cells %}{% include "capacity/_cell.html" %}{% endfor %}</tr>
+      {% empty %}<tr><td class="muted px-2 py-2">No members in this team yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="mt-4 grid gap-4 sm:grid-cols-5">
+  <div class="card"><div class="muted">Build</div><div class="text-xl font-semibold">{{ cap.build|floatformat:1 }} md</div></div>
+  <div class="card"><div class="muted">Run</div><div class="text-xl font-semibold">{{ cap.run|floatformat:1 }} md</div><div class="text-xs text-slate-500">duty {{ cap.run_needed|floatformat:1 }} md</div></div>
+  <div class="card"><div class="muted">Training</div><div class="text-xl font-semibold">{{ cap.training|floatformat:1 }} md</div></div>
+  <div class="card"><div class="muted">Leave</div><div class="text-xl font-semibold">{{ cap.leave|floatformat:1 }} md</div></div>
+  <div class="card"><div class="muted">Working days</div><div class="text-xl font-semibold">{{ cap.days }}</div></div>
+</div>
+{% if cap.run_gap_days %}<p class="mt-3 text-sm text-amber-700">Run duty is not rostered on {{ cap.run_gap_days|length }} day(s); the missing run time is taken from Build. Click "Fill run roster" or plan Run by hand.</p>{% endif %}
+<p class="mt-2 muted">Figures refresh when you reload the page. md = manday.</p>
+{% endif %}
+{% endblock %}

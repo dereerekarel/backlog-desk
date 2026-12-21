@@ -1,0 +1,31 @@
+@import "tailwindcss";
+@source "../templates";
+@source "../capacity";
+@source "../backlog";
+@source "../core";
+
+@layer base {
+  form input[type=text], form input[type=email], form input[type=password], form input[type=url],
+  form input[type=number], form input[type=date], form select {
+    @apply mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm shadow-sm focus:border-indigo-500 focus:outline-none;
+  }
+  form label { @apply block text-sm font-medium text-slate-700; }
+  form .helptext { @apply mt-1 block text-xs text-slate-500; }
+  form .errorlist { @apply mt-1 text-sm text-red-600; }
+  form > div { @apply mb-4; }
+}
+
+@layer components {
+  .btn { @apply inline-flex whitespace-nowrap items-center rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700; }
+  .btn-light { @apply inline-flex whitespace-nowrap items-center rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50; }
+  .card { @apply rounded-lg border border-slate-200 bg-white p-4 shadow-sm; }
+  .tbl { @apply min-w-full divide-y divide-slate-200 text-sm; }
+  .tbl th { @apply px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500; }
+  .tbl td { @apply px-3 py-2 align-top; }
+  .tbl tbody tr { @apply border-t border-slate-100; }
+  .pill { @apply inline-flex rounded-full px-2 py-0.5 text-xs font-medium; }
+  .h1 { @apply mb-4 text-xl font-semibold text-slate-900; }
+  .h2 { @apply mb-2 text-base font-semibold text-slate-800; }
+  .muted { @apply text-sm text-slate-500; }
+  .link { @apply text-indigo-700 hover:underline; }
+}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Epics{% endblock %}
+{% block content %}
+<h1 class="h1">Epics</h1>
+<p class="muted mb-4">Progress = done story points of child items / all their points. At risk = due within 14 days and under 70% done.</p>
+<div class="card overflow-x-auto">
+<table class="tbl"><thead><tr><th>Epic</th><th>Team</th><th>Source</th><th>Progress</th><th>Due</th><th>Health</th><th>Overdue</th><th>Blocked</th></tr></thead><tbody>
+{% for r in rows %}
+<tr><td><a class="link" href="{% url 'epic_detail' r.epic.key %}">{{ r.epic.key }}</a> {{ r.epic.summary }}</td>
+<td>{{ r.epic.project }}</td><td>{{ r.epic.source }}</td>
+<td class="w-48"><div class="flex items-center gap-2"><div class="h-2 w-28 rounded bg-slate-100"><div class="h-2 rounded bg-indigo-500" style="width: {{ r.pct }}%"></div></div><span class="text-xs">{{ r.pct }}%</span></div><div class="text-xs text-slate-400">{{ r.points_done|floatformat:"-1" }} / {{ r.points_total|floatformat:"-1" }} pt</div></td>
+<td class="whitespace-nowrap">{{ r.epic.due|date:"d M Y"|default:"–" }}</td>
+<td>{% include "_status.html" with status=r.health %}</td>
+<td>{{ r.overdue|length|default:"" }}</td><td>{{ r.blocked|length|default:"" }}</td></tr>
+{% empty %}<tr><td colspan="8" class="muted">No open epics.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

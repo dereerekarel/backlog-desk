@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Teams{% endblock %}
+{% block content %}
+<div class="mb-4 flex items-center gap-3">
+  <h1 class="h1 mb-0">Teams</h1>
+  {% if is_sm %}<a class="btn" href="{% url 'team_new' %}">New team</a><a class="btn-light" href="{% url 'member_new' %}">New member</a>{% endif %}
+</div>
+<div class="grid gap-6 lg:grid-cols-3">
+  <div class="space-y-4 lg:col-span-2">
+    {% for team in teams %}
+    <div class="card">
+      <div class="mb-2 flex flex-wrap items-center gap-3">
+        <h2 class="h2 mb-0">{{ team.name }}</h2>
+        <span class="muted">Jira project {{ team.jira_project_key }} · board {{ team.board_id }} · run duty {{ team.run_fte }} FTE{% if team.architecture_sprint %} · architecture sprint "{{ team.architecture_sprint }}"{% endif %}</span>
+        <div class="ml-auto flex gap-2">
+          <a class="btn" href="{% url 'planner_team' team.pk %}">Day planner</a>
+          {% if is_sm %}<a class="btn-light" href="{% url 'team_edit' team.pk %}">Edit</a>{% endif %}
+        </div>
+      </div>
+      <table class="tbl"><thead><tr><th>Member</th><th>Share</th><th></th></tr></thead><tbody>
+      {% for ms in team.memberships.all %}
+        <tr><td>{{ ms.member.name }}{% if not ms.member.active %} <span class="text-slate-400">(archived)</span>{% endif %}</td><td>{{ ms.share }}%</td>
+        <td class="text-right">{% if is_sm %}<a class="link" href="{% url 'member_edit' ms.member.pk %}">Edit</a>{% endif %}</td></tr>
+      {% empty %}<tr><td colspan="3" class="muted">No members yet.</td></tr>{% endfor %}
+      </tbody></table>
+    </div>
+    {% empty %}
+    <div class="card muted">No teams yet.{% if is_sm %} Add one per Jira project.{% endif %}</div>
+    {% endfor %}
+  </div>
+  <div class="card">
+    <h2 class="h2">Days off for everyone</h2>
+    <p class="muted mb-3">Public holidays are added automatically. Add bridge days here.</p>
+    {% if is_sm %}<form method="post" action="{% url 'holiday_add' %}" class="mb-4">{% csrf_token %}{{ holiday_form.as_div }}<button class="btn">Add day off</button></form>{% endif %}
+    <ul class="divide-y divide-slate-100 text-sm">
+      {% for h in holidays %}<li class="flex items-center justify-between py-1.5"><span>{{ h.date|date:"D d M Y" }} · {{ h.name }}</span>
+        {% if is_sm and not h.automatic %}<form method="post" action="{% url 'holiday_delete' h.pk %}">{% csrf_token %}<button class="text-xs text-red-600">remove</button></form>{% endif %}</li>
+      {% empty %}<li class="muted">Holidays appear once a sprint is planned.</li>{% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}

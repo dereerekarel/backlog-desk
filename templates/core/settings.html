@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<h1 class="h1">Settings</h1>
+<div class="grid gap-6 lg:grid-cols-2">
+  <div class="card">
+    <form method="post">{% csrf_token %}{{ form.as_div }}<button class="btn">Save</button></form>
+  </div>
+  <div class="card">
+    <h2 class="h2">Custom fields in Jira</h2>
+    <p class="muted mb-3">Look up the ids of Story Points, Sprint, Source, Solution and Horizon here, then copy them into the form.</p>
+    <a class="btn-light" href="?fields=1">Read fields from Jira</a>
+    {% if jira_fields %}
+    <table class="tbl mt-4"><thead><tr><th>Name</th><th>Id</th></tr></thead><tbody>
+      {% for f in jira_fields %}<tr><td>{{ f.name }}</td><td class="font-mono text-xs">{{ f.id }}</td></tr>{% endfor %}
+    </tbody></table>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

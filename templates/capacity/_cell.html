@@ -1,0 +1,6 @@
+{% with c=cell %}<td class="p-0.5">{% if c.editable and is_sm %}<button type="button"
+  hx-post="{% url 'planner_cell' team.pk %}" hx-vals='{"member": "{{ c.member.pk }}", "day": "{{ c.day|date:"Y-m-d" }}", "half": "{{ c.half }}"}'
+  hx-target="closest td" hx-swap="outerHTML"
+  title="{{ c.member.name }} {{ c.day|date:'D d M' }} {% if c.half == 'AM' %}morning{% else %}afternoon{% endif %}: {{ c.label|default:'not planned (Build)' }}. Click to change."
+  class="h-7 w-7 rounded text-xs font-semibold {% if c.code == 'B' %}bg-indigo-500 text-white{% elif c.code == 'R' %}bg-orange-400 text-white{% elif c.code == 'T' %}bg-teal-500 text-white{% elif c.code == 'L' %}bg-slate-400 text-white{% else %}bg-indigo-50 text-indigo-300{% endif %} {% if c.roster %}ring-2 ring-orange-200{% endif %}">{{ c.code|default:"·" }}</button>{% else %}<span title="{{ c.label|default:'not planned (Build)' }}"
+  class="flex h-7 w-7 items-center justify-center rounded text-xs font-semibold {% if c.code == 'B' %}bg-indigo-500 text-white{% elif c.code == 'R' %}bg-orange-400 text-white{% elif c.code == 'T' %}bg-teal-500 text-white{% elif c.code == 'L' %}bg-slate-400 text-white{% elif c.code == 'O' %}bg-slate-100 text-slate-400{% else %}bg-indigo-50 text-indigo-300{% endif %}">{{ c.code|default:"·" }}</span>{% endif %}</td>{% endwith %}
