@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from datetime import date
 
 import requests
+from django.conf import settings
 from django.core.cache import cache
 
 from .models import AppSettings
@@ -220,6 +221,10 @@ class JiraClient:
 
 
 def get_client(user) -> JiraClient:
+    if settings.DEMO_JIRA:
+        from .demo import demo_client
+
+        return demo_client()
     conf = AppSettings.load()
     profile = getattr(user, "profile", None)
     if not conf.jira_url:

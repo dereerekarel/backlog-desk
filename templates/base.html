@@ -36,6 +36,7 @@
 </header>
 {% endif %}
 <main class="mx-auto max-w-7xl px-4 py-6">
+  {% if demo %}<div class="mb-4 rounded-md border border-sky-300 bg-sky-50 px-4 py-2 text-sm">Demo mode: Jira is replaced by made-up sample data. Changes to Jira data last until the server restarts.</div>{% endif %}
   {% if user.is_authenticated and not has_jira_token %}
   <div class="mb-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-2 text-sm">Add your Jira email and API token under <a class="link" href="{% url 'my_token' %}">My Jira token</a> to see Jira data.</div>
   {% endif %}

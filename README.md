@@ -29,6 +29,19 @@ python manage.py runserver
 
 Open http://localhost:8000 and log in.
 
+### Try it without Jira (demo mode)
+
+```sh
+export DEMO_JIRA=1
+python manage.py migrate
+python manage.py demo_setup     # 2 teams, 5 members, sprints, run roster, logins
+python manage.py runserver
+```
+
+Log in as `sm` (scrum master) or `po` (product owner), password
+`demo-pass-123`. Jira is replaced by made-up sample data in memory, so you
+can click through every page. Leave `DEMO_JIRA` unset to use your real Jira.
+
 ## First setup (scrum master)
 
 1. **My Jira token:** enter your Atlassian email and an API token

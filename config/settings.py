@@ -104,6 +104,9 @@ LOGOUT_REDIRECT_URL = "login"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# DEMO_JIRA=1 replaces Jira with built-in sample data (see core/demo.py).
+DEMO_JIRA = os.environ.get("DEMO_JIRA") == "1"
+
 # Country used for the automatic public holidays.
 HOLIDAY_COUNTRY = os.environ.get("HOLIDAY_COUNTRY", "BE")
 
