@@ -1,0 +1,15 @@
+{% load ui %}<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+  <div class="stat"><div class="stat-label flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-indigo-500"></span>Build</div><div class="stat-value">{{ cap.build|num:1 }} <span class="text-sm font-normal text-slate-500">md</span></div></div>
+  <div class="stat"><div class="stat-label flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-orange-400"></span>Run</div><div class="stat-value">{{ cap.run|num:1 }} <span class="text-sm font-normal text-slate-500">md</span></div>
+    <div class="text-xs {% if cap.run_gap_days %}text-amber-600{% else %}text-emerald-600{% endif %}">{% if cap.run_gap_days %}{{ cap.run_gap_days|length }} upcoming day(s) without enough people{% else %}run duty covered every day{% endif %}</div></div>
+  <div class="stat"><div class="stat-label flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-teal-500"></span>Training</div><div class="stat-value">{{ cap.training|num:1 }} <span class="text-sm font-normal text-slate-500">md</span></div></div>
+  <div class="stat"><div class="stat-label flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-slate-400"></span>Leave</div><div class="stat-value">{{ cap.leave|num:1 }} <span class="text-sm font-normal text-slate-500">md</span></div></div>
+  <div class="stat"><div class="stat-label flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-violet-300"></span>Scrum events</div><div class="stat-value">{{ cap.scrum|num:1 }} <span class="text-sm font-normal text-slate-500">md</span></div>
+    <div class="text-xs text-slate-500">{{ team.scrum_events_percent }}% of build and run</div></div>
+  <div class="stat"><div class="stat-label">Working days</div><div class="stat-value">{{ cap.days }}</div></div>
+</div>
+{% with total=cap.total %}{% if total %}
+<div class="mt-3 flex h-3 overflow-hidden rounded-full bg-slate-100" title="Split of all mandays">
+  <div class="bg-indigo-500" style="width: {{ cap.build|pct:total|floatformat:1 }}%"></div><div class="bg-orange-400" style="width: {{ cap.run|pct:total|floatformat:1 }}%"></div>
+  <div class="bg-teal-500" style="width: {{ cap.training|pct:total|floatformat:1 }}%"></div><div class="bg-slate-400" style="width: {{ cap.leave|pct:total|floatformat:1 }}%"></div><div class="bg-violet-300" style="width: {{ cap.scrum|pct:total|floatformat:1 }}%"></div>
+</div>{% endif %}{% endwith %}

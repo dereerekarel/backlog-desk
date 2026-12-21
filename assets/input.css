@@ -7,25 +7,35 @@
 @layer base {
   form input[type=text], form input[type=email], form input[type=password], form input[type=url],
   form input[type=number], form input[type=date], form select {
-    @apply mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm shadow-sm focus:border-indigo-500 focus:outline-none;
+    @apply mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 focus:outline-none;
   }
+  form input[type=checkbox] { @apply size-4 rounded border-slate-300 text-indigo-600; }
   form label { @apply block text-sm font-medium text-slate-700; }
   form .helptext { @apply mt-1 block text-xs text-slate-500; }
-  form .errorlist { @apply mt-1 text-sm text-red-600; }
+  form .errorlist { @apply mt-1 text-sm text-rose-600; }
   form > div { @apply mb-4; }
+  dialog form > div { @apply mb-4; }
 }
 
 @layer components {
-  .btn { @apply inline-flex whitespace-nowrap items-center rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700; }
-  .btn-light { @apply inline-flex whitespace-nowrap items-center rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50; }
-  .card { @apply rounded-lg border border-slate-200 bg-white p-4 shadow-sm; }
-  .tbl { @apply min-w-full divide-y divide-slate-200 text-sm; }
-  .tbl th { @apply px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500; }
-  .tbl td { @apply px-3 py-2 align-top; }
-  .tbl tbody tr { @apply border-t border-slate-100; }
-  .pill { @apply inline-flex rounded-full px-2 py-0.5 text-xs font-medium; }
+  .btn { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-500; }
+  .btn-light { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50; }
+  .btn-sm { @apply px-2.5 py-1 text-xs; }
+  .card { @apply rounded-xl border border-slate-200 bg-white p-5 shadow-sm; }
+  .tbl { @apply min-w-full text-sm; }
+  .tbl th { @apply border-b border-slate-200 px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500; }
+  .tbl td { @apply border-b border-slate-100 px-3 py-2.5 align-top; }
+  .tbl tbody tr:hover { @apply bg-slate-50; }
+  .pill { @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap; }
   .h1 { @apply mb-4 text-xl font-semibold text-slate-900; }
-  .h2 { @apply mb-2 text-base font-semibold text-slate-800; }
+  .h2 { @apply mb-3 text-base font-semibold text-slate-900; }
   .muted { @apply text-sm text-slate-500; }
-  .link { @apply text-indigo-700 hover:underline; }
+  .link { @apply font-medium text-indigo-600 hover:underline; }
+  .stat { @apply rounded-xl border border-slate-200 bg-white p-4 shadow-sm; }
+  .stat-label { @apply text-xs font-medium uppercase tracking-wide text-slate-500; }
+  .stat-value { @apply mt-1 text-2xl font-semibold text-slate-900; }
+  .seg { @apply inline-flex rounded-lg border border-slate-300 bg-white p-0.5 shadow-sm; }
+  .seg a { @apply rounded-md px-3 py-1.5 text-sm font-medium text-slate-600 hover:text-slate-900; }
+  .seg a.on { @apply bg-indigo-600 text-white hover:text-white; }
+  .select-sm { @apply w-auto rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm shadow-sm; }
 }

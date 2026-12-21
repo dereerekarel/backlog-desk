@@ -1,25 +1,26 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Backlog{% endblock %}
+{% block heading %}Backlog{% endblock %}
 {% block content %}
-<h1 class="h1">Backlog across teams</h1>
 {% if options %}
-<form method="get" class="card mb-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-7">
+<form method="get" class="card mb-4 grid gap-3 py-4 sm:grid-cols-3 lg:grid-cols-6" onchange="this.submit()">
   <label>Team<select name="team"><option value="">All</option>{% for v in options.teams %}<option {% if params.team == v %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
   <label>Type<select name="type"><option value="">All</option>{% for v in options.types %}<option {% if params.type == v %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
   <label>Source<select name="source"><option value="">All</option>{% for v in options.sources %}<option {% if params.source == v %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
   <label>Solution<select name="solution"><option value="">All</option>{% for v in options.solutions %}<option {% if params.solution == v %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
   <label>Epic<select name="epic"><option value="">All</option>{% for k, s in options.epics %}<option value="{{ k }}" {% if params.epic == k %}selected{% endif %}>{{ k }} {{ s|truncatechars:30 }}</option>{% endfor %}</select></label>
   <label>Status<select name="status"><option value="">Open</option><option value="all" {% if params.status == 'all' %}selected{% endif %}>All</option></select></label>
-  <div class="flex items-end"><button class="btn">Filter</button></div>
 </form>
 <p class="muted mb-2">{{ total }} item(s){% if total > 500 %}, first 500 shown{% endif %}, in Jira rank order.</p>
-<div class="card overflow-x-auto">
-<table class="tbl"><thead><tr><th>Key</th><th>Summary</th><th>Type</th><th>Status</th><th>Epic</th><th>Source</th><th>Solution</th><th>Points</th><th>Due</th><th>Assignee</th></tr></thead><tbody>
+<div class="card overflow-x-auto p-0">
+<table class="tbl"><thead><tr><th>Key</th><th>Summary</th><th>Type</th><th>Status</th><th>Epic</th><th>Source</th><th>Solution</th><th class="text-right">Points</th><th>Due</th><th>Assignee</th></tr></thead><tbody>
 {% for item in items %}
-<tr><td>{% include "_key.html" %}</td><td>{{ item.summary }}</td><td>{{ item.type }}</td><td>{{ item.status }}</td>
-<td>{% if item.parent_key %}<a class="link text-xs" href="{% url 'epic_detail' item.parent_key %}">{{ item.parent_key }}</a>{% endif %}</td>
-<td>{{ item.source }}</td><td>{{ item.solution }}</td><td>{% if item.has_points %}{{ item.points|floatformat:"-1" }}{% endif %}</td>
-<td class="whitespace-nowrap">{{ item.due|date:"d M Y" }}</td><td>{{ item.assignee }}</td></tr>
+<tr><td>{% include "_key.html" %}</td><td>{{ item.summary }}</td><td class="text-xs">{{ item.type }}</td>
+<td><span class="pill {% if item.is_done %}bg-emerald-50 text-emerald-700{% elif item.status_category == 'indeterminate' %}bg-sky-50 text-sky-700{% else %}bg-slate-100 text-slate-600{% endif %}">{{ item.status }}</span></td>
+<td>{% if item.parent_key %}<a class="font-mono text-xs text-indigo-600 hover:underline" href="{% url 'epic_detail' item.parent_key %}">{{ item.parent_key }}</a>{% endif %}</td>
+<td class="text-xs">{{ item.source }}</td><td class="text-xs">{{ item.solution }}</td><td class="text-right">{% if item.has_points %}{{ item.points|num }}{% endif %}</td>
+<td class="whitespace-nowrap {% if item.due and item.due < today and not item.is_done %}text-rose-600{% endif %}">{{ item.due|date:"d M Y" }}</td><td class="text-xs">{{ item.assignee }}</td></tr>
 {% empty %}<tr><td colspan="10" class="muted">Nothing matches.</td></tr>{% endfor %}
 </tbody></table></div>
 {% endif %}

@@ -1,18 +1,30 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Architecture{% endblock %}
+{% block heading %}Architecture{% endblock %}
 {% block content %}
-<h1 class="h1">Architecture questions and deliverables</h1>
-<p class="muted mb-4">Items in each team's architecture delivery sprint. Items with the label "{{ label }}" are questions, the rest are deliverables. Sorted by Jira priority, then due date.</p>
+<p class="muted mb-4">Items in each team's architecture sprint, by Jira priority then due date. Items labelled "{{ label }}" are questions; the rest are deliverables.</p>
 {% for b in blocks %}
-<div class="card mb-6 overflow-x-auto"><h2 class="h2">{{ b.team.name }} <span class="muted font-normal">sprint "{{ b.team.architecture_sprint }}"</span></h2>
-<table class="tbl"><thead><tr><th>Kind</th><th>Priority</th><th>Key</th><th>Summary</th><th>Owner</th><th>Due</th><th>Status</th><th>Blocks</th></tr></thead><tbody>
-{% for r in b.rows %}<tr><td><span class="pill {% if r.kind == 'Question' %}bg-sky-100 text-sky-800{% else %}bg-violet-100 text-violet-800{% endif %}">{{ r.kind }}</span></td>
-<td>{{ r.item.priority }}</td><td>{% include "_key.html" with item=r.item %}</td><td>{{ r.item.summary }}</td><td>{{ r.item.assignee|default:"–" }}</td>
-<td class="whitespace-nowrap {% if r.item.due and r.item.due < today %}text-red-700{% endif %}">{{ r.item.due|date:"d M Y"|default:"–" }}</td><td>{{ r.item.status }}</td>
-<td>{% for k in r.item.blocks %}<a class="link text-xs" href="{% url 'epic_detail' k %}">{{ k }}</a> {% endfor %}</td></tr>
-{% empty %}<tr><td colspan="8" class="muted">Nothing open in this sprint.</td></tr>{% endfor %}
-</tbody></table></div>
+<div class="mb-6">
+  <h2 class="mb-3 text-lg font-semibold">{{ b.team.name }} <span class="text-sm font-normal text-slate-500">sprint "{{ b.team.architecture_sprint }}"</span></h2>
+  <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+  {% for r in b.rows %}
+  <div class="card border-l-4 {% if r.kind == 'Question' %}border-l-sky-500{% else %}border-l-violet-500{% endif %} p-4">
+    <div class="mb-1 flex items-center justify-between gap-2">
+      <span class="pill {% if r.kind == 'Question' %}bg-sky-100 text-sky-700{% else %}bg-violet-100 text-violet-700{% endif %}">{{ r.kind }}</span>
+      <span class="text-xs font-medium {% if forloop.counter <= 2 %}text-rose-600{% else %}text-slate-500{% endif %}">#{{ forloop.counter }} · {{ r.item.priority|default:"no priority" }}</span>
+    </div>
+    <h3 class="my-2 font-semibold">{{ r.item.summary }}</h3>
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+      {% include "_key.html" with item=r.item %}<span>{{ r.item.assignee|default:"no owner" }}</span>
+      <span class="{% if r.item.due and r.item.due < today %}font-medium text-rose-600{% endif %}">due {{ r.item.due|date:"d M Y"|default:"–" }}</span><span>{{ r.item.status }}</span>
+    </div>
+    {% if r.item.blocks %}<div class="mt-2 flex flex-wrap items-center gap-1 text-xs"><span class="text-slate-500">Blocks</span>{% for k in r.item.blocks %}<a class="pill bg-rose-50 font-mono text-rose-700 hover:underline" href="{% url 'epic_detail' k %}">{{ k }}</a>{% endfor %}</div>{% endif %}
+  </div>
+  {% empty %}<div class="card muted">Nothing open in this sprint.</div>{% endfor %}
+  </div>
+</div>
 {% empty %}
-{% if blocks is not None %}<div class="card muted">No team has an architecture sprint yet. The scrum master sets its name on the team.</div>{% endif %}
+{% if blocks is not None %}<div class="card muted">No team has an architecture sprint yet. The scrum master picks it on the team.</div>{% endif %}
 {% endfor %}
 {% endblock %}

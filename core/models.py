@@ -52,15 +52,19 @@ class Profile(models.Model):
 
 
 class AppSettings(models.Model):
-    """Single row with the Jira site and the custom field ids the tool reads."""
+    """Single row with the Jira site and the names of the custom fields the tool reads.
+
+    Fields are stored by name because team-managed projects each have their own
+    copy of a custom field with a different id; the ids are looked up from Jira.
+    """
 
     jira_url = models.URLField("Jira site URL", blank=True, help_text="For example https://yourcompany.atlassian.net")
-    field_story_points = models.CharField(max_length=40, blank=True, help_text="For example customfield_10016")
-    field_sprint = models.CharField(max_length=40, blank=True, default="customfield_10020")
-    field_source = models.CharField(max_length=40, blank=True)
-    field_solution = models.CharField(max_length=40, blank=True)
+    field_story_points = models.CharField(max_length=120, blank=True, help_text="Field name, for example Story point estimate")
+    field_sprint = models.CharField(max_length=120, blank=True, default="Sprint")
+    field_source = models.CharField(max_length=120, blank=True)
+    field_solution = models.CharField(max_length=120, blank=True)
     field_horizon = models.CharField(
-        max_length=40, blank=True, help_text="Select field with the options Now, Next and Later, set on epics"
+        max_length=120, blank=True, help_text="Select field with the options Now, Next and Later, set on epics"
     )
     arch_question_label = models.CharField(
         max_length=60,

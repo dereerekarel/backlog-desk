@@ -13,8 +13,8 @@ START, END = date(2027, 2, 1), date(2027, 2, 12)
 
 class CapacityTests(TestCase):
     def setUp(self):
-        self.team = Team.objects.create(name="Alpha", jira_project_key="ALPHA", board_id=1, run_fte=Decimal("1.0"))
-        self.other = Team.objects.create(name="Beta", jira_project_key="BETA", board_id=2, run_fte=Decimal("0"))
+        self.team = Team.objects.create(name="Alpha", jira_project_key="ALPHA", board_id=1, run_fte=Decimal("1.0"), scrum_events_percent=0)
+        self.other = Team.objects.create(name="Beta", jira_project_key="BETA", board_id=2, run_fte=Decimal("0"), scrum_events_percent=0)
         self.ann = Member.objects.create(name="Ann")
         self.bob = Member.objects.create(name="Bob")
         Membership.objects.create(member=self.ann, team=self.team, share=100)
@@ -44,6 +44,20 @@ class CapacityTests(TestCase):
         # Bob: 0.5 run planned + 0.5 build, and 0.5 more run is taken from build.
         self.assertEqual(cap.run, Decimal("1.0"))
         self.assertEqual(cap.build, Decimal("0"))
+
+    def test_scrum_events_reduce_build_and_run_only(self):
+        self.team.scrum_events_percent = 10
+        self.team.save()
+        DayPlan.objects.create(member=self.ann, date=START, half="AM", activity=DayPlan.LEAVE)
+        DayPlan.objects.create(member=self.ann, date=START, half="PM", activity=DayPlan.TRAINING)
+        cap = services.team_capacity(self.team, START, START)
+        self.assertEqual(cap.leave, Decimal("0.5"))
+        self.assertEqual(cap.training, Decimal("0.5"))
+        # Bob's day: 1 run duty, 0 build; 10% of it goes to scrum events.
+        self.assertEqual(cap.run, Decimal("0.9"))
+        self.assertEqual(cap.build, Decimal("0"))
+        self.assertEqual(cap.scrum, Decimal("0.1"))
+        self.assertEqual(cap.total, Decimal("2"))
 
     def test_member_in_two_teams_counts_by_share(self):
         Membership.objects.filter(member=self.bob, team=self.team).update(share=60)

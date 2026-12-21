@@ -15,10 +15,6 @@ def healthz(request):
     return HttpResponse("ok")
 
 
-def home(request):
-    return render(request, "core/home.html")
-
-
 def my_token(request):
     profile = request.user.profile
     form = JiraTokenForm(request.POST or None, initial={"jira_email": profile.jira_email})
@@ -67,21 +63,19 @@ def user_role(request, pk):
 @sm_required
 def app_settings(request):
     conf = AppSettings.load()
-    form = AppSettingsForm(request.POST or None, instance=conf)
+    jira_fields, error = None, None
+    if conf.jira_url:
+        try:
+            jira_fields = get_client(request.user).custom_fields()
+        except JiraError as exc:
+            error = f"Could not read the field list from Jira, so the fields are plain text for now. {exc}"
+    form = AppSettingsForm(request.POST or None, instance=conf, jira_fields=jira_fields)
     if request.method == "POST" and form.is_valid():
         form.save()
         clear_cache()
         messages.success(request, "Settings saved.")
         return redirect("settings")
-    jira_fields, error = [], None
-    if request.GET.get("fields"):
-        try:
-            jira_fields = sorted(
-                (f for f in get_client(request.user).fields() if f.get("custom")), key=lambda f: f.get("name", "").lower()
-            )
-        except JiraError as exc:
-            error = str(exc)
-    return render(request, "core/settings.html", {"form": form, "jira_fields": jira_fields, "error": error})
+    return render(request, "core/settings.html", {"form": form, "error": error, "has_field_list": bool(jira_fields)})
 
 
 @require_POST

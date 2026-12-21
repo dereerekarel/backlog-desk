@@ -13,6 +13,10 @@ class Team(models.Model):
         "Run duty (FTE)", max_digits=3, decimal_places=1, default=Decimal("1.0"),
         help_text="People needed on run duty every working day",
     )
+    scrum_events_percent = models.PositiveSmallIntegerField(
+        "Scrum events (%)", default=10,
+        help_text="Share of build and run time spent in scrum events; leave and training are not reduced",
+    )
     architecture_sprint = models.CharField(
         max_length=120, blank=True, help_text="Name of the Jira sprint that holds architecture questions and deliverables"
     )

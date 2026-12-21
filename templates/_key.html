@@ -1,1 +1,1 @@
-{% if item.url %}<a class="link font-mono text-xs" href="{{ item.url }}" target="_blank" rel="noopener">{{ item.key }}</a>{% else %}<span class="font-mono text-xs">{{ item.key }}</span>{% endif %}
+{% if item.url %}<a class="font-mono text-xs font-medium text-indigo-600 hover:underline" href="{{ item.url }}" target="_blank" rel="noopener">{{ item.key }}</a>{% else %}<span class="font-mono text-xs">{{ item.key }}</span>{% endif %}

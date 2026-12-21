@@ -1,58 +1,70 @@
 {% extends "base.html" %}
-{% block title %}Day planner {{ team.name }}{% endblock %}
+{% load ui %}
+{% block title %}Day planner{% endblock %}
+{% block heading %}Day planner{% endblock %}
 {% block content %}
+{% if not teams %}
+<div class="card text-center"><p class="muted">Add a team first.</p>{% if is_sm %}<a class="btn mt-3" href="{% url 'team_new' %}">Add a team</a>{% endif %}</div>
+{% else %}
 <div class="mb-4 flex flex-wrap items-center gap-3">
-  <h1 class="h1 mb-0">Day planner</h1>
-  <form method="get" class="flex gap-2" onchange="window.location=this.querySelector('[name=t]').value">
-    <select name="t" class="w-auto rounded-md border border-slate-300 px-2 py-1 text-sm">
-      {% for t in teams %}<option value="{% url 'planner_team' t.pk %}" {% if t == team %}selected{% endif %}>{{ t.name }}</option>{% endfor %}
-    </select>
-  </form>
-  {% if sprints %}
-  <form method="get" onchange="window.location=this.querySelector('[name=s]').value">
-    <select name="s" class="w-auto rounded-md border border-slate-300 px-2 py-1 text-sm">
-      {% for s in sprints %}<option value="{% url 'planner' team.pk s.pk %}" {% if s == sprint %}selected{% endif %}>{{ s.name }} ({{ s.start|date:"d M" }} to {{ s.end|date:"d M" }})</option>{% endfor %}
-    </select>
-  </form>
-  {% endif %}
-  {% if is_sm %}
-  <form method="post" action="{% url 'sprints_sync' team.pk %}">{% csrf_token %}<button class="btn-light">Read sprints from Jira</button></form>
-  {% if sprint %}<form method="post" action="{% url 'roster_fill' team.pk sprint.pk %}">{% csrf_token %}<button class="btn">Fill run roster ({{ team.run_fte }} FTE)</button></form>{% endif %}
-  {% endif %}
+  <div class="seg">{% for t in teams %}<a class="{% if t == team %}on{% endif %}" href="{% url 'planner_team' t.pk %}">{{ t.name }}</a>{% endfor %}</div>
+  {% if sprints %}<div class="seg">{% for s in sprints %}<a class="{% if s == sprint %}on{% endif %}" href="{% url 'planner' team.pk s.pk %}">{{ s.name }}</a>{% endfor %}</div>{% endif %}
+  {% if sprint %}<span class="text-sm text-slate-500">{{ sprint.start|date:"D d M" }} to {{ sprint.end|date:"D d M Y" }}</span>{% endif %}
 </div>
 {% if not sprint %}
-<div class="card muted">No upcoming sprint with dates for {{ team.name }}.{% if is_sm %} Click "Read sprints from Jira", and make sure the next sprint has a start and end date in Jira.{% endif %}</div>
+<div class="card muted">No upcoming sprint with start and end dates on the {{ team.name }} board. Plan the next sprint in Jira with dates and it appears here.</div>
 {% else %}
-<div class="mb-3 flex flex-wrap gap-4 text-xs">
-  <span><span class="pill bg-indigo-500 text-white">B</span> Build</span>
-  <span><span class="pill bg-orange-400 text-white">R</span> Run</span>
-  <span><span class="pill bg-teal-500 text-white">T</span> Training</span>
-  <span><span class="pill bg-slate-400 text-white">L</span> Leave</span>
-  <span><span class="pill bg-slate-100 text-slate-500">O</span> Other team</span>
-  <span><span class="pill bg-indigo-50 text-indigo-400">·</span> Not planned, counts as Build by team share</span>
-  {% if is_sm %}<span class="muted">Click a half day to change it: Build, Run, Training, Leave, empty.</span>{% endif %}
+{% if is_sm %}
+<div class="card mb-4 flex flex-wrap items-center gap-2 py-3">
+  <span class="mr-1 text-sm font-medium text-slate-700">Paint with</span>
+  {% for code, label in activities %}
+  <button type="button" data-paint="{{ code }}" class="paint-btn inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium">
+    <span class="size-3 rounded-sm {% if code == 'B' %}bg-indigo-500{% elif code == 'R' %}bg-orange-400{% elif code == 'T' %}bg-teal-500{% else %}bg-slate-400{% endif %}"></span>{{ label }}</button>
+  {% endfor %}
+  <button type="button" data-paint="" class="paint-btn inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium"><span class="size-3 rounded-sm bg-indigo-100 ring-1 ring-indigo-200"></span>Clear</button>
+  <span class="ml-auto text-xs text-slate-500">Click or drag across half days. Run duty ({{ team.run_fte|num:1 }} FTE a day) is rostered automatically around leave and training; scrum events take {{ team.scrum_events_percent }}% of build and run.</span>
 </div>
-<div class="card overflow-x-auto">
-  <table class="text-sm">
+{% endif %}
+<div class="card mb-4 overflow-x-auto p-3">
+  <table class="border-separate border-spacing-y-1" id="planner-grid">
     <thead>
-      <tr><th class="px-2 text-left text-xs text-slate-500">Member</th>{% for d in days %}<th colspan="2" class="px-1 text-center text-xs font-medium {% if d.weekday == 0 %}border-l border-slate-200{% endif %}">{{ d|date:"D" }}<br>{{ d|date:"d/m" }}</th>{% endfor %}</tr>
+      <tr><th class="sticky left-0 z-10 bg-white"></th>{% for d in days %}<th colspan="2" class="px-0.5 pb-1 text-center text-[11px] font-medium {% if d == today %}text-indigo-600{% else %}text-slate-500{% endif %}"><div>{{ d|date:"D" }}</div><div class="text-slate-900 {% if d == today %}text-indigo-600{% endif %}">{{ d|date:"d" }}</div></th>{% if d.weekday == 4 and not forloop.last %}<th class="w-3"></th>{% endif %}{% endfor %}</tr>
     </thead>
     <tbody>
       {% for row in rows %}
-      <tr><td class="whitespace-nowrap px-2 py-1">{{ row.membership.member.name }} <span class="text-xs text-slate-400">{{ row.membership.share }}%</span></td>
-        {% for cell in row.cells %}{% include "capacity/_cell.html" %}{% endfor %}</tr>
-      {% empty %}<tr><td class="muted px-2 py-2">No members in this team yet.</td></tr>{% endfor %}
+      <tr>
+        <td class="sticky left-0 z-10 whitespace-nowrap bg-white pr-3 text-sm"><span class="font-medium">{{ row.membership.member.name }}</span>{% if row.membership.share != 100 %} <span class="text-xs text-slate-400">{{ row.membership.share }}%</span>{% endif %}</td>
+        {% for cell in row.cells %}{% include "capacity/_cell.html" %}{% if cell.half == "PM" and cell.day.weekday == 4 and not forloop.last %}<td></td>{% endif %}{% endfor %}
+      </tr>
+      {% empty %}<tr><td class="muted py-2">No people in this team yet.</td></tr>{% endfor %}
     </tbody>
   </table>
 </div>
-<div class="mt-4 grid gap-4 sm:grid-cols-5">
-  <div class="card"><div class="muted">Build</div><div class="text-xl font-semibold">{{ cap.build|floatformat:1 }} md</div></div>
-  <div class="card"><div class="muted">Run</div><div class="text-xl font-semibold">{{ cap.run|floatformat:1 }} md</div><div class="text-xs text-slate-500">duty {{ cap.run_needed|floatformat:1 }} md</div></div>
-  <div class="card"><div class="muted">Training</div><div class="text-xl font-semibold">{{ cap.training|floatformat:1 }} md</div></div>
-  <div class="card"><div class="muted">Leave</div><div class="text-xl font-semibold">{{ cap.leave|floatformat:1 }} md</div></div>
-  <div class="card"><div class="muted">Working days</div><div class="text-xl font-semibold">{{ cap.days }}</div></div>
-</div>
-{% if cap.run_gap_days %}<p class="mt-3 text-sm text-amber-700">Run duty is not rostered on {{ cap.run_gap_days|length }} day(s); the missing run time is taken from Build. Click "Fill run roster" or plan Run by hand.</p>{% endif %}
-<p class="mt-2 muted">Figures refresh when you reload the page. md = manday.</p>
+<div id="planner-summary" hx-get="{% url 'planner_summary' team.pk sprint.pk %}" hx-trigger="planChanged from:body">{% include "capacity/_planner_summary.html" %}</div>
+<script>
+  (function () {
+    window.paintActivity = "L";
+    var down = false;
+    function setPaint(code) {
+      window.paintActivity = code;
+      document.querySelectorAll(".paint-btn").forEach(function (b) {
+        var on = b.dataset.paint === code;
+        b.classList.toggle("border-slate-900", on); b.classList.toggle("bg-slate-900", on); b.classList.toggle("text-white", on);
+        b.classList.toggle("border-slate-300", !on); b.classList.toggle("bg-white", !on);
+      });
+    }
+    document.querySelectorAll(".paint-btn").forEach(function (b) { b.addEventListener("click", function () { setPaint(b.dataset.paint); }); });
+    setPaint("L");
+    var grid = document.getElementById("planner-grid");
+    if (!grid) return;
+    var last = null;
+    function paint(c) { var key = c.getAttribute("hx-vals"); if (key === last) return; last = key; htmx.trigger(c, "paint"); }
+    grid.addEventListener("mousedown", function (e) { var c = e.target.closest("[data-cell]"); if (!c) return; e.preventDefault(); down = true; last = null; paint(c); });
+    grid.addEventListener("mouseover", function (e) { if (!down) return; var c = e.target.closest("[data-cell]"); if (c) paint(c); });
+    grid.addEventListener("keydown", function (e) { var c = e.target.closest("[data-cell]"); if (c && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); htmx.trigger(c, "paint"); } });
+    document.addEventListener("mouseup", function () { down = false; last = null; });
+  })();
+</script>
+{% endif %}
 {% endif %}
 {% endblock %}

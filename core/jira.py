@@ -30,6 +30,7 @@ BASE_FIELDS = [
     "issuelinks",
     "project",
     "created",
+    "resolutiondate",
 ]
 
 
@@ -66,6 +67,7 @@ class Item:
     blocked: bool = False
     blocks: list[str] = field(default_factory=list)
     url: str = ""
+    resolved: date | None = None
 
     @property
     def is_done(self):
@@ -94,14 +96,45 @@ def _date(value):
         return None
 
 
-def to_item(raw, conf: AppSettings, base_url=""):
+FIELD_ATTRS = ("field_story_points", "field_sprint", "field_source", "field_solution", "field_horizon")
+
+
+def resolve_field_ids(value, all_fields):
+    """All field ids for a configured field.
+
+    `value` is a field name (or, in older setups, an id). Team-managed projects
+    each carry their own copy of a custom field, with the same name and a
+    different id, so one name can give several ids.
+    """
+    if not value:
+        return []
+    by_id = {f["id"]: f.get("name", "") for f in all_fields}
+    name = by_id.get(value, value).strip().lower()
+    ids = [f["id"] for f in all_fields if f.get("name", "").strip().lower() == name]
+    if value in by_id and value not in ids:
+        ids.insert(0, value)
+    return ids or [value]
+
+
+def _pick(fields, ids):
+    """The first of these ids that has a value on the issue."""
+    for fid in ids:
+        if fields.get(fid) is not None:
+            return fields[fid]
+    return None
+
+
+def to_item(raw, conf: AppSettings, base_url="", ids=None):
+    """Turn a Jira issue into an Item. `ids` maps each FIELD_ATTRS entry to its field ids."""
+    if ids is None:
+        ids = {attr: [getattr(conf, attr)] if getattr(conf, attr) else [] for attr in FIELD_ATTRS}
     f = raw.get("fields", {})
     status = f.get("status") or {}
     parent = f.get("parent") or {}
     assignee = f.get("assignee") or {}
     priority = f.get("priority") or {}
-    points_raw = f.get(conf.field_story_points) if conf.field_story_points else None
-    sprints = f.get(conf.field_sprint) if conf.field_sprint else None
+    points_raw = _pick(f, ids["field_story_points"])
+    sprints = _pick(f, ids["field_sprint"])
     links = f.get("issuelinks") or []
     blocked, blocks = False, []
     for link in links:
@@ -135,13 +168,14 @@ def to_item(raw, conf: AppSettings, base_url=""):
         priority_id=priority_id,
         points=float(points_raw or 0),
         has_points=points_raw is not None,
-        source=_text(f.get(conf.field_source)) if conf.field_source else "",
-        solution=_text(f.get(conf.field_solution)) if conf.field_solution else "",
-        horizon=_text(f.get(conf.field_horizon)) if conf.field_horizon else "",
+        source=_text(_pick(f, ids["field_source"])),
+        solution=_text(_pick(f, ids["field_solution"])),
+        horizon=_text(_pick(f, ids["field_horizon"])),
         sprint_ids=[s.get("id") for s in sprints if isinstance(s, dict)] if isinstance(sprints, list) else [],
         blocked=blocked,
         blocks=blocks,
         url=f"{base_url.rstrip('/')}/browse/{raw.get('key', '')}" if base_url else "",
+        resolved=_date(f.get("resolutiondate")),
     )
 
 
@@ -194,6 +228,18 @@ class JiraClient:
     def update_fields(self, key, fields):
         return self._request("PUT", f"/rest/api/3/issue/{key}", json={"fields": fields})
 
+    def set_field(self, key, field, value):
+        """Set a configured field (by name) on one issue, using the id of that issue's project."""
+        ids = self.field_ids(field)
+        meta = (self._request("GET", f"/rest/api/3/issue/{key}/editmeta") or {}).get("fields", {})
+        fid = next((i for i in ids if i in meta), None)
+        if fid is None:
+            wanted = field.strip().lower()
+            fid = next((i for i, m in meta.items() if (m.get("name") or "").strip().lower() == wanted), None)
+        if fid is None:
+            raise JiraError(f"The field {field} cannot be edited on {key}. Add it to the screen of that project.")
+        return self.update_fields(key, {fid: value})
+
     # -- agile API -------------------------------------------------------
     def board_sprints(self, board_id, states="active,future,closed"):
         sprints, start = [], 0
@@ -207,15 +253,84 @@ class JiraClient:
                 return sprints
             start += len(values)
 
+    # -- lookups for dropdowns (cached) ---------------------------------
+    def _cached(self, name, fetch):
+        key = f"jira:{self.user_id}:lookup:{name}"
+        value = cache.get(key)
+        if value is None:
+            value = fetch()
+            cache.set(key, value)
+        return value
+
+    def projects(self):
+        """All projects the user can see: [{key, name}]."""
+
+        def fetch():
+            found, start = [], 0
+            while True:
+                data = self._request("GET", "/rest/api/3/project/search", params={"startAt": start, "maxResults": 100, "orderBy": "name"})
+                values = data.get("values", [])
+                found += [{"key": p["key"], "name": p.get("name", p["key"])} for p in values]
+                if data.get("isLast", True) or not values:
+                    return found
+                start += len(values)
+
+        return self._cached("projects", fetch)
+
+    def boards(self, project_key):
+        """Boards of a project: [{id, name, type}], Scrum boards first."""
+
+        def fetch():
+            data = self._request("GET", "/rest/agile/1.0/board", params={"projectKeyOrId": project_key, "maxResults": 50})
+            boards = [{"id": b["id"], "name": b.get("name", ""), "type": b.get("type", "")} for b in data.get("values", [])]
+            return sorted(boards, key=lambda b: (b["type"] != "scrum", b["name"]))
+
+        return self._cached(f"boards:{project_key}", fetch)
+
+    def assignable_users(self, project_keys):
+        """People who can be assigned in these projects: [{account_id, name}]."""
+        keys = ",".join(sorted(project_keys))
+
+        def fetch():
+            if not keys:
+                return []
+            data = self._request(
+                "GET", "/rest/api/3/user/assignable/multiProjectSearch", params={"projectKeys": keys, "maxResults": 1000}
+            )
+            users = [
+                {"account_id": u["accountId"], "name": u.get("displayName", "")}
+                for u in data or []
+                if u.get("accountType") in (None, "atlassian") and u.get("active", True)
+            ]
+            return sorted(users, key=lambda u: u["name"].lower())
+
+        return self._cached(f"users:{keys}", fetch)
+
+    def all_fields(self):
+        return self._cached("all-fields", lambda: [{"id": f["id"], "name": f.get("name", "")} for f in self.fields()])
+
+    def field_ids(self, value):
+        return resolve_field_ids(value, self.all_fields())
+
+    def field_map(self, conf):
+        return {attr: self.field_ids(getattr(conf, attr)) for attr in FIELD_ATTRS}
+
+    def custom_fields(self):
+        return self._cached("fields", lambda: sorted(
+            ({"id": f["id"], "name": f.get("name", "")} for f in self.fields() if f.get("custom") or f["id"] in ("duedate",)),
+            key=lambda f: f["name"].lower(),
+        ))
+
     # -- cached item queries ---------------------------------------------
     def items(self, jql, conf: AppSettings | None = None):
         conf = conf or AppSettings.load()
-        wanted = BASE_FIELDS + [f for f in (conf.field_story_points, conf.field_sprint, conf.field_source, conf.field_solution, conf.field_horizon) if f]
+        ids = self.field_map(conf)
+        wanted = BASE_FIELDS + sorted({fid for group in ids.values() for fid in group})
         key = "jira:%s:%s" % (self.user_id, hashlib.sha1(("|".join(wanted) + jql).encode()).hexdigest())
         cached = cache.get(key)
         if cached is not None:
             return cached
-        result = [to_item(raw, conf, self.base_url) for raw in self.search(jql, wanted)]
+        result = [to_item(raw, conf, self.base_url, ids) for raw in self.search(jql, wanted)]
         cache.set(key, result)
         return result
 

@@ -1,20 +1,27 @@
 {% extends "base.html" %}
 {% block title %}Settings{% endblock %}
+{% block heading %}Settings{% endblock %}
 {% block content %}
-<h1 class="h1">Settings</h1>
-<div class="grid gap-6 lg:grid-cols-2">
-  <div class="card">
-    <form method="post">{% csrf_token %}{{ form.as_div }}<button class="btn">Save</button></form>
-  </div>
-  <div class="card">
-    <h2 class="h2">Custom fields in Jira</h2>
-    <p class="muted mb-3">Look up the ids of Story Points, Sprint, Source, Solution and Horizon here, then copy them into the form.</p>
-    <a class="btn-light" href="?fields=1">Read fields from Jira</a>
-    {% if jira_fields %}
-    <table class="tbl mt-4"><thead><tr><th>Name</th><th>Id</th></tr></thead><tbody>
-      {% for f in jira_fields %}<tr><td>{{ f.name }}</td><td class="font-mono text-xs">{{ f.id }}</td></tr>{% endfor %}
-    </tbody></table>
+<form method="post" class="max-w-3xl">{% csrf_token %}
+  <div class="card mb-6">
+    <h2 class="h2">Jira</h2>
+    <div>{{ form.jira_url.label_tag }}{{ form.jira_url }}<span class="helptext">{{ form.jira_url.help_text }}</span>{{ form.jira_url.errors }}</div>
+    {% if form.jira_url.value %}
+    <p class="muted mb-3">{% if has_field_list %}Fields are chosen by name, so a project with its own copy of a field (team-managed projects) is read with its own id. The obvious ones are pre-selected; check them and save.{% else %}Save the site URL and your Jira token, then come back to pick the fields from a list.{% endif %}</p>
+    <div class="grid gap-x-4 sm:grid-cols-2">
+      {% for f in form %}{% if f.name|slice:":6" == "field_" %}<div>{{ f.label_tag }}{{ f }}{{ f.errors }}</div>{% endif %}{% endfor %}
+    </div>
     {% endif %}
   </div>
-</div>
+  <div class="card mb-6">
+    <h2 class="h2">Follow-up rules</h2>
+    <div class="grid gap-x-4 sm:grid-cols-2">
+      <div>{{ form.default_horizon_days.label_tag }}{{ form.default_horizon_days }}</div>
+      <div>{{ form.at_risk_percent.label_tag }}{{ form.at_risk_percent }}</div>
+      <div>{{ form.velocity_sprints.label_tag }}{{ form.velocity_sprints }}</div>
+      <div>{{ form.arch_question_label.label_tag }}{{ form.arch_question_label }}</div>
+    </div>
+  </div>
+  <button class="btn">Save settings</button>
+</form>
 {% endblock %}

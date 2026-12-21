@@ -1,17 +1,23 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Epics{% endblock %}
+{% block heading %}Epics{% endblock %}
 {% block content %}
-<h1 class="h1">Epics</h1>
-<p class="muted mb-4">Progress = done story points of child items / all their points. At risk = due within 14 days and under 70% done.</p>
-<div class="card overflow-x-auto">
-<table class="tbl"><thead><tr><th>Epic</th><th>Team</th><th>Source</th><th>Progress</th><th>Due</th><th>Health</th><th>Overdue</th><th>Blocked</th></tr></thead><tbody>
+<div class="mb-4 flex flex-wrap items-center gap-3">{% include "_team_filter.html" %}<p class="muted">Progress counts done story points of the child items. At risk: due within 14 days and under 70% done.</p></div>
+<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
 {% for r in rows %}
-<tr><td><a class="link" href="{% url 'epic_detail' r.epic.key %}">{{ r.epic.key }}</a> {{ r.epic.summary }}</td>
-<td>{{ r.epic.project }}</td><td>{{ r.epic.source }}</td>
-<td class="w-48"><div class="flex items-center gap-2"><div class="h-2 w-28 rounded bg-slate-100"><div class="h-2 rounded bg-indigo-500" style="width: {{ r.pct }}%"></div></div><span class="text-xs">{{ r.pct }}%</span></div><div class="text-xs text-slate-400">{{ r.points_done|floatformat:"-1" }} / {{ r.points_total|floatformat:"-1" }} pt</div></td>
-<td class="whitespace-nowrap">{{ r.epic.due|date:"d M Y"|default:"–" }}</td>
-<td>{% include "_status.html" with status=r.health %}</td>
-<td>{{ r.overdue|length|default:"" }}</td><td>{{ r.blocked|length|default:"" }}</td></tr>
-{% empty %}<tr><td colspan="8" class="muted">No open epics.</td></tr>{% endfor %}
-</tbody></table></div>
+<a href="{% url 'epic_detail' r.epic.key %}" class="card block hover:border-indigo-300 hover:shadow">
+  <div class="mb-2 flex items-start justify-between gap-2"><span class="font-mono text-xs text-indigo-600">{{ r.epic.key }}</span>{% include "_status.html" with status=r.health %}</div>
+  <h3 class="mb-1 font-semibold">{{ r.epic.summary }}</h3>
+  <p class="mb-3 text-xs text-slate-500">{{ r.epic.project }}{% if r.epic.source %} · {{ r.epic.source }}{% endif %}{% if r.epic.horizon %} · {{ r.epic.horizon }}{% endif %}</p>
+  <div class="mb-1 flex justify-between text-xs"><span>{{ r.points_done|num }} / {{ r.points_total|num }} pt</span><span class="font-semibold">{{ r.pct }}%</span></div>
+  <div class="h-2 rounded-full bg-slate-100"><div class="h-2 rounded-full bg-indigo-500" style="width: {{ r.pct }}%"></div></div>
+  <div class="mt-3 flex flex-wrap gap-2 text-xs">
+    <span class="pill bg-slate-100 text-slate-600">{% icon "calendar" "size-3.5" %}&nbsp;{{ r.epic.due|date:"d M Y"|default:"no due date" }}</span>
+    {% if r.overdue %}<span class="pill bg-orange-100 text-orange-700">{{ r.overdue|length }} overdue</span>{% endif %}
+    {% if r.blocked %}<span class="pill bg-rose-100 text-rose-700">{{ r.blocked|length }} blocked</span>{% endif %}
+  </div>
+</a>
+{% empty %}<div class="card muted md:col-span-2">No open epics.</div>{% endfor %}
+</div>
 {% endblock %}

@@ -74,7 +74,7 @@ class DemoClient:
                             source=epic.source if rng.random() > 0.1 else rng.choice(SOURCES),
                             solution=rng.choice(SOLUTIONS) if rng.random() > 0.08 else "",
                             sprint_ids=[p_index * 100 + sprint_id], url=f"{self.base_url}/browse/{key}",
-                            labels=[],
+                            labels=[], resolved=(end - timedelta(days=1)) if done else None,
                         )
                     )
             for a in range(4):
@@ -101,6 +101,21 @@ class DemoClient:
     def fields(self):
         return [{"id": "demo", "name": "Demo mode uses built-in fields", "custom": True}]
 
+    def projects(self):
+        return [{"key": "ALPHA", "name": "Alpha webshop"}, {"key": "BETA", "name": "Beta platform"}, {"key": "OPS", "name": "Operations"}]
+
+    def boards(self, project_key):
+        ids = {"ALPHA": 1, "BETA": 2, "OPS": 3}
+        return [{"id": ids.get(project_key, 9), "name": f"{project_key} board", "type": "scrum"}]
+
+    def assignable_users(self, project_keys):
+        names = ["Ann Peeters", "Bob Janssens", "Chris Maes", "Dina Claes", "Eva Wouters", "Frank Jacobs", "Greet Mertens"]
+        return [{"account_id": f"demo-{n.split()[0].lower()}", "name": n} for n in names]
+
+    def custom_fields(self):
+        return [{"id": "demo_points", "name": "Story point estimate"}, {"id": "demo_sprint", "name": "Sprint"},
+                {"id": "demo_source", "name": "Source"}, {"id": "demo_solution", "name": "Solution"}, {"id": "horizon", "name": "Horizon"}]
+
     def board_sprints(self, board_id, states=None):
         offset = 0 if board_id == 1 else 100
         return [
@@ -108,6 +123,9 @@ class DemoClient:
              "endDate": end.isoformat(), "originBoardId": board_id}
             for sid, start, end, state in self.sprint_dates
         ]
+
+    def set_field(self, key, field, value):
+        return self.update_fields(key, {field: value})
 
     def update_fields(self, key, fields):
         for item in self.issues:

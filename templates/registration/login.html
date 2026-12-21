@@ -1,12 +1,17 @@
 {% extends "base.html" %}
 {% block title %}Log in{% endblock %}
-{% block content %}
-<div class="mx-auto mt-16 max-w-sm card">
-  <h1 class="h1">Backlog Desk</h1>
-  <form method="post">{% csrf_token %}
-    {{ form.as_div }}
-    <input type="hidden" name="next" value="{{ next }}">
-    <button class="btn w-full justify-center">Log in</button>
-  </form>
+{% block anonymous %}
+<div class="w-full max-w-sm">
+  <div class="mb-6 flex items-center justify-center gap-2">
+    <span class="flex size-10 items-center justify-center rounded-xl bg-indigo-600 font-bold text-white">BD</span>
+    <span class="text-xl font-semibold">Backlog Desk</span>
+  </div>
+  <div class="card p-6">
+    <form method="post">{% csrf_token %}
+      {{ form.as_div }}
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="btn w-full justify-center">Log in</button>
+    </form>
+  </div>
 </div>
 {% endblock %}

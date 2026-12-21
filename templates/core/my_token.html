@@ -1,9 +1,12 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}My Jira token{% endblock %}
+{% block heading %}My Jira token{% endblock %}
 {% block content %}
-<div class="max-w-lg card">
-  <h1 class="h1">My Jira token</h1>
-  <p class="muted mb-4">Backlog Desk talks to Jira with your own token, so Jira history shows you as the person who made a change. The token is stored encrypted.{% if profile.has_jira_token %} A token is saved.{% endif %}</p>
-  <form method="post">{% csrf_token %}{{ form.as_div }}<button class="btn">Save and test</button></form>
+<div class="card max-w-lg">
+  <div class="mb-4 flex items-center gap-3"><span class="flex size-10 items-center justify-center rounded-full {% if profile.has_jira_token %}bg-emerald-100 text-emerald-600{% else %}bg-amber-100 text-amber-600{% endif %}">{% if profile.has_jira_token %}{% icon "check" "size-5" %}{% else %}{% icon "key" "size-5" %}{% endif %}</span>
+    <p class="text-sm">{% if profile.has_jira_token %}Your token is saved.{% else %}No token saved yet.{% endif %} Backlog Desk works in Jira as you, so changes show your name. The token is stored encrypted.</p></div>
+  <form method="post">{% csrf_token %}{{ form.as_div }}<button class="btn">Save and test</button>
+    <a class="link ml-2 text-sm" href="https://id.atlassian.com/manage-profile/security/api-tokens" target="_blank" rel="noopener">Create a token</a></form>
 </div>
 {% endblock %}

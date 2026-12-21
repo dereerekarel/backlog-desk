@@ -1,8 +1,5 @@
-<div class="mb-2 rounded-md border border-slate-200 bg-white p-2 text-sm shadow-sm">
-  <div><a class="link font-mono text-xs" href="{% url 'epic_detail' e.key %}">{{ e.key }}</a> <span class="text-xs text-slate-400">{{ e.source }}</span></div>
-  <div class="my-1">{{ e.summary }}</div>
-  <div class="flex items-center justify-between text-xs text-slate-500"><span>{{ e.due|date:"d M Y"|default:"no due date" }}</span>
-  <form method="post" action="{% url 'priorities_move' %}" class="flex gap-1">{% csrf_token %}<input type="hidden" name="key" value="{{ e.key }}"><input type="hidden" name="team" value="{{ team|default:'' }}">
-    {% for b in buckets %}{% if b != e.horizon %}<button name="bucket" value="{{ b }}" class="rounded border border-slate-300 px-1.5 hover:bg-slate-50">{{ b }}</button>{% endif %}{% endfor %}
-  </form></div>
+<div draggable="true" data-epic="{{ e.key }}" class="mb-2 cursor-grab rounded-lg border border-slate-200 bg-white p-3 text-sm shadow-sm hover:shadow active:cursor-grabbing">
+  <div class="flex items-center justify-between"><a class="font-mono text-xs text-indigo-600 hover:underline" href="{% url 'epic_detail' e.key %}">{{ e.key }}</a><span class="text-xs text-slate-400">{{ e.project }}</span></div>
+  <div class="my-1 font-medium">{{ e.summary }}</div>
+  <div class="flex items-center justify-between text-xs text-slate-500"><span>{{ e.source|default:"no source" }}</span><span>{{ e.due|date:"d M Y"|default:"no due date" }}</span></div>
 </div>

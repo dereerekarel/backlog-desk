@@ -1,0 +1,4 @@
+{% load ui %}<a href="{{ href }}" class="stat group flex items-start gap-3 hover:border-indigo-300 hover:shadow">
+  <span class="flex size-10 shrink-0 items-center justify-center rounded-lg {{ tone }}">{% icon ico "size-5" %}</span>
+  <span><span class="stat-label block">{{ label }}</span><span class="stat-value block">{{ value }}</span>{% if sub %}<span class="text-xs text-slate-500">{{ sub }}</span>{% endif %}</span>
+</a>

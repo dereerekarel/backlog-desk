@@ -10,6 +10,8 @@ Rules
   their share.
 - Every team has a run duty of `run_fte` per working day. On a day where the
   roster did not plan enough Run, the missing part is taken from Build.
+- Scrum events take `scrum_events_percent` of every day's Build and Run.
+  Leave and Training are not reduced.
 """
 
 from __future__ import annotations
@@ -59,13 +61,14 @@ class Capacity:
     run: Decimal = ZERO
     training: Decimal = ZERO
     leave: Decimal = ZERO
+    scrum: Decimal = ZERO
     run_needed: Decimal = ZERO
     run_gap_days: list[date] = field(default_factory=list)
     daily_build: dict = field(default_factory=dict)
 
     @property
     def total(self):
-        return self.build + self.run + self.training + self.leave
+        return self.build + self.run + self.training + self.leave + self.scrum
 
     @property
     def roster_complete(self):
@@ -97,6 +100,7 @@ def team_capacity(team: Team, start: date, end: date) -> Capacity:
     memberships, shares, plans = _load(team, days)
     cap = Capacity(days=len(days))
     run_fte = Decimal(team.run_fte)
+    factor = 1 - Decimal(team.scrum_events_percent or 0) / 100
     for day in days:
         build = run = ZERO
         for ms in memberships:
@@ -119,7 +123,12 @@ def team_capacity(team: Team, start: date, end: date) -> Capacity:
             missing = min(run_fte - run, build)
             build -= missing
             run += missing
-            cap.run_gap_days.append(day)
+            if day >= date.today():
+                cap.run_gap_days.append(day)
+        scrum = (build + run) * (1 - factor)
+        build *= factor
+        run *= factor
+        cap.scrum += scrum
         cap.build += build
         cap.run += run
         cap.run_needed += run_fte

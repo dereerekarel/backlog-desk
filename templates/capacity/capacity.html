@@ -1,41 +1,51 @@
 {% extends "base.html" %}
-{% block title %}Capacity{% endblock %}
+{% load ui %}
+{% block title %}Sprints & velocity{% endblock %}
+{% block heading %}Sprints &amp; velocity{% endblock %}
 {% block content %}
-<h1 class="h1">Capacity per sprint</h1>
-<p class="muted mb-4">Build mandays come from the day planner. They become story points with the points per build manday the team delivered in its last closed sprints.</p>
+{% if not has_teams %}<div class="card text-center"><p class="muted">Add a team first.</p></div>{% endif %}
 {% for b in blocks %}
-<div class="card mb-6">
+<section class="mb-8">
   <div class="mb-3 flex flex-wrap items-center gap-3">
-    <h2 class="h2 mb-0">{{ b.team.name }}</h2>
-    <span class="muted">{% if b.rate %}{{ b.rate|floatformat:2 }} points per build manday{% else %}No velocity yet: read sprints from Jira and close a sprint first{% endif %}</span>
-    <a class="ml-auto btn-light" href="{% url 'planner_team' b.team.pk %}">Day planner</a>
-    {% if is_sm %}<form method="post" action="{% url 'sprints_sync' b.team.pk %}">{% csrf_token %}<input type="hidden" name="back" value="capacity"><button class="btn-light">Read sprints from Jira</button></form>{% endif %}
+    <h2 class="text-lg font-semibold">{{ b.team.name }}</h2>
+    <span class="pill bg-indigo-50 text-indigo-700">{% if b.rate %}{{ b.rate|num:2 }} points per build manday{% else %}no velocity yet{% endif %}</span>
+    <a class="ml-auto btn-light btn-sm" href="{% url 'planner_team' b.team.pk %}">{% icon "calendar" "size-4" %}Day planner</a>
   </div>
-  <table class="tbl">
-    <thead><tr><th>Sprint</th><th>Dates</th><th>Build md</th><th>Run md</th><th>Training md</th><th>Leave md</th><th>Capacity (points)</th><th>Planned (points)</th><th>Load</th><th></th></tr></thead>
-    <tbody>
-    {% for r in b.rows %}
-      <tr>
-        <td>{{ r.sprint.name }} <span class="text-xs text-slate-400">{{ r.sprint.state }}</span></td>
-        <td class="whitespace-nowrap">{{ r.sprint.start|date:"d M" }} to {{ r.sprint.end|date:"d M" }}</td>
-        <td>{{ r.cap.build|floatformat:1 }}</td><td>{{ r.cap.run|floatformat:1 }}{% if r.cap.run_gap_days %} <span class="text-amber-600" title="Run roster not complete">!</span>{% endif %}</td>
-        <td>{{ r.cap.training|floatformat:1 }}</td><td>{{ r.cap.leave|floatformat:1 }}</td>
-        <td>{{ r.capacity_points|floatformat:0|default:"–" }}</td>
-        <td>{{ r.planned|floatformat:0|default:"–" }}</td>
-        <td>{% if r.load %}<span class="pill {% if r.load > 100 %}bg-red-100 text-red-800{% elif r.load > 90 %}bg-amber-100 text-amber-800{% else %}bg-emerald-100 text-emerald-800{% endif %}">{{ r.load|floatformat:0 }}%</span>{% else %}–{% endif %}</td>
-        <td class="text-right"><a class="link" href="{% url 'split' %}?team={{ b.team.pk }}&sprint={{ r.sprint.pk }}">Split</a></td>
-      </tr>
-    {% empty %}<tr><td colspan="10" class="muted">No upcoming sprints with dates.</td></tr>{% endfor %}
-    </tbody>
-  </table>
-  {% if b.history %}
-  <details class="mt-3 text-sm"><summary class="cursor-pointer text-slate-500">How the points per manday are calculated</summary>
-    <table class="tbl mt-2"><thead><tr><th>Closed sprint</th><th>Done points</th><th>Build mandays</th><th>Points per manday</th></tr></thead><tbody>
-    {% for h in b.history %}<tr><td>{{ h.sprint.name }}</td><td>{{ h.points|floatformat:0 }}</td><td>{{ h.build|floatformat:1 }}</td><td>{{ h.rate|floatformat:2|default:"–" }}</td></tr>{% endfor %}
-    </tbody></table></details>
-  {% endif %}
-</div>
-{% empty %}
-<div class="card muted">No teams yet.</div>
+  <div class="grid gap-6 lg:grid-cols-3">
+    <div class="card">
+      <h3 class="stat-label mb-3">Velocity, last closed sprints</h3>
+      {% include "capacity/_velocity.html" with history=b.history %}
+      {% if b.history %}
+      <div class="mt-4 -mx-2 overflow-x-auto"><table class="tbl text-xs"><thead><tr><th>Sprint</th><th class="text-right" title="Committed points">Plan</th><th class="text-right" title="Completed points">Done</th><th class="text-right" title="Build mandays">md</th><th class="text-right" title="Points per build manday">pt/md</th></tr></thead><tbody>
+      {% for h in b.history reversed %}<tr><td>{{ h.sprint.name }}</td><td class="text-right">{{ h.committed|num }}</td><td class="text-right font-medium">{{ h.completed|num }}</td><td class="text-right">{{ h.build|num:1 }}</td><td class="text-right">{{ h.rate|num:2 }}</td></tr>{% endfor %}
+      </tbody></table></div>
+      <p class="mt-2 text-xs text-slate-500">Points per build manday averages the last {{ b.history|length|default:0 }} sprint(s), up to the number set in Settings.</p>
+      {% endif %}
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2 lg:col-span-2">
+      {% for u in b.upcoming %}
+      <div class="card">
+        <div class="mb-3 flex items-start justify-between">
+          <div><h3 class="font-semibold">{{ u.sprint.name }}</h3><p class="text-xs text-slate-500">{{ u.sprint.start|date:"d M" }} to {{ u.sprint.end|date:"d M" }} · {% if u.sprint.state == "active" %}{{ u.days_left }} of {{ u.days_total }} days left{% else %}{{ u.days_total }} working days{% endif %}</p></div>
+          <span class="pill {% if u.sprint.state == 'active' %}bg-emerald-100 text-emerald-700{% else %}bg-slate-100 text-slate-600{% endif %}">{{ u.sprint.state }}</span>
+        </div>
+        <div class="mb-1 flex justify-between text-sm"><span>Load</span><span class="font-semibold {% if u.load > 100 %}text-rose-600{% elif u.load > 90 %}text-amber-600{% endif %}">{% if u.load %}{{ u.load|num }}%{% else %}–{% endif %}</span></div>
+        <div class="h-2.5 rounded-full bg-slate-100"><div class="h-2.5 rounded-full {% if u.load > 100 %}bg-rose-500{% elif u.load > 90 %}bg-amber-500{% else %}bg-indigo-500{% endif %}" style="width: {{ u.planned|pct:u.capacity_points|floatformat:0 }}%"></div></div>
+        <p class="mt-1 text-xs text-slate-500">{{ u.planned|num }} planned of {{ u.capacity_points|num }} points capacity</p>
+        {% if u.sprint.state == "active" %}
+        <div class="mt-3 mb-1 flex justify-between text-sm"><span>Done</span><span class="font-semibold">{{ u.done_pct|num }}%</span></div>
+        <div class="h-2.5 rounded-full bg-slate-100"><div class="h-2.5 rounded-full bg-emerald-500" style="width: {{ u.done_pct|floatformat:0 }}%"></div></div>
+        <p class="mt-1 text-xs text-slate-500">{{ u.stats.done_count }} of {{ u.stats.count }} items, {{ u.stats.completed|num }} of {{ u.stats.committed|num }} points</p>
+        {% endif %}
+        <div class="mt-4 flex h-2 overflow-hidden rounded-full bg-slate-100" title="Mandays: build, run, training, leave, scrum events">
+          {% with total=u.cap.total %}<div class="bg-indigo-500" style="width: {{ u.cap.build|pct:total|floatformat:1 }}%"></div><div class="bg-orange-400" style="width: {{ u.cap.run|pct:total|floatformat:1 }}%"></div><div class="bg-teal-500" style="width: {{ u.cap.training|pct:total|floatformat:1 }}%"></div><div class="bg-slate-400" style="width: {{ u.cap.leave|pct:total|floatformat:1 }}%"></div><div class="bg-violet-300" style="width: {{ u.cap.scrum|pct:total|floatformat:1 }}%"></div>{% endwith %}
+        </div>
+        <p class="mt-1 text-xs text-slate-500">Build {{ u.cap.build|num:1 }} · Run {{ u.cap.run|num:1 }} · Training {{ u.cap.training|num:1 }} · Leave {{ u.cap.leave|num:1 }} · Scrum {{ u.cap.scrum|num:1 }} md</p>
+        <a class="link mt-3 inline-block text-sm" href="{% url 'split' %}?team={{ b.team.pk }}&sprint={{ u.sprint.pk }}">See the split</a>
+      </div>
+      {% empty %}<div class="card muted sm:col-span-2">No upcoming sprints with dates on this board.</div>{% endfor %}
+    </div>
+  </div>
+</section>
 {% endfor %}
 {% endblock %}

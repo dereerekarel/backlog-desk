@@ -48,8 +48,23 @@ class FakeClient:
     def board_sprints(self, board_id, states=None):
         return self.sprints
 
+    def set_field(self, key, field, value):
+        return self.update_fields(key, {field: value})
+
     def update_fields(self, key, fields):
         self.updates.append((key, fields))
+
+    def projects(self):
+        return [{"key": "ALPHA", "name": "Alpha"}, {"key": "NEW", "name": "New project"}]
+
+    def boards(self, project_key):
+        return [{"id": 7, "name": "Alpha board", "type": "scrum"}]
+
+    def assignable_users(self, project_keys):
+        return [{"account_id": "acc-1", "name": "Ann Peeters"}, {"account_id": "acc-2", "name": "Bob Janssens"}]
+
+    def custom_fields(self):
+        return [{"id": "customfield_10016", "name": "Story point estimate"}, {"id": "customfield_10020", "name": "Sprint"}]
 
     def myself(self):
         return {"displayName": "Test User"}

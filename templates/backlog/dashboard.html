@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Dashboard{% endblock %}
+{% block heading %}Dashboard{% endblock %}
+{% block content %}
+{% if is_sm and not setup_done %}
+<div class="card mb-6">
+  <h2 class="h2">Get started</h2>
+  <ol class="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+    {% for label, done, url in setup %}
+    <li><a href="{% url url %}" class="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm {% if done %}border-emerald-200 bg-emerald-50 text-emerald-800{% else %}border-slate-200 hover:border-indigo-300{% endif %}">
+      <span class="flex size-6 shrink-0 items-center justify-center rounded-full {% if done %}bg-emerald-500 text-white{% else %}bg-slate-100 text-slate-500{% endif %}">{% if done %}{% icon "check" "size-4" %}{% else %}{{ forloop.counter }}{% endif %}</span>{{ label }}</a></li>
+    {% endfor %}
+  </ol>
+</div>
+{% endif %}
+{% if teams is not None and teams %}
+<div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
+  {% url 'falling_behind' as fb %}
+  {% include "backlog/_stat.html" with href=fb label="Late" value=late|length sub="forecast within horizon" ico="clock" tone="bg-rose-100 text-rose-600" %}
+  {% include "backlog/_stat.html" with href=fb label="At risk" value=at_risk|length sub="tight on capacity" ico="alert" tone="bg-amber-100 text-amber-600" %}
+  {% include "backlog/_stat.html" with href=fb label="Overdue now" value=overdue|length sub="past due date" ico="calendar" tone="bg-orange-100 text-orange-600" %}
+  {% url 'architecture' as arch %}
+  {% include "backlog/_stat.html" with href=arch label="Arch. questions" value=questions|length sub="open" ico="question" tone="bg-sky-100 text-sky-600" %}
+  {% url 'source_solution' as ss %}
+  {% include "backlog/_stat.html" with href=ss label="External" value=external|length sub="open requests" ico="inbox" tone="bg-violet-100 text-violet-600" %}
+  {% include "backlog/_stat.html" with href=fb|add:"?tab=gaps" label="Data gaps" value=gaps|length sub="items to fix in Jira" ico="list" tone="bg-slate-100 text-slate-600" %}
+</div>
+
+<div class="mb-6 grid gap-6 lg:grid-cols-2">
+  {% for t in teams %}
+  <div class="card">
+    <div class="mb-4 flex items-center justify-between"><h2 class="h2 mb-0">{{ t.team.name }}</h2>
+      <span class="pill bg-indigo-50 text-indigo-700">{% if t.rate %}{{ t.rate|num:2 }} pt / build manday{% else %}no velocity yet{% endif %}</span></div>
+    {% for u in t.upcoming|slice:":2" %}
+    <div class="mb-4">
+      <div class="mb-1 flex items-baseline justify-between text-sm"><span class="font-medium">{{ u.sprint.name }} <span class="text-xs font-normal text-slate-400">{{ u.sprint.state }}</span></span>
+        <span class="text-xs text-slate-500">{% if u.sprint.state == "active" %}{{ u.days_left }} of {{ u.days_total }} days left{% else %}starts {{ u.sprint.start|date:"d M" }}{% endif %}</span></div>
+      {% if u.sprint.state == "active" %}
+      <div class="h-2.5 rounded-full bg-slate-100"><div class="h-2.5 rounded-full bg-emerald-500" style="width: {{ u.done_pct|floatformat:0 }}%"></div></div>
+      <p class="mt-1 text-xs text-slate-500">{{ u.stats.completed|num }} of {{ u.stats.committed|num }} points done · capacity {{ u.capacity_points|num }} pt</p>
+      {% else %}
+      <div class="h-2.5 rounded-full bg-slate-100"><div class="h-2.5 rounded-full {% if u.load > 100 %}bg-rose-500{% elif u.load > 90 %}bg-amber-500{% else %}bg-indigo-500{% endif %}" style="width: {{ u.load|default:0|floatformat:0 }}%; max-width: 100%"></div></div>
+      <p class="mt-1 text-xs text-slate-500">{{ u.planned|num }} of {{ u.capacity_points|num }} points planned{% if u.load %} · {{ u.load|num }}% load{% endif %} · {{ u.cap.build|num:1 }} build mandays</p>
+      {% endif %}
+    </div>
+    {% empty %}<p class="muted mb-4">No upcoming sprints with dates.</p>{% endfor %}
+    <p class="stat-label mb-2">Velocity</p>
+    {% include "capacity/_velocity.html" with history=t.history %}
+  </div>
+  {% endfor %}
+</div>
+
+<div class="grid gap-6 lg:grid-cols-3">
+  <div class="card lg:col-span-2">
+    <div class="mb-3 flex items-center justify-between"><h2 class="h2 mb-0">Needs attention</h2><a class="link text-sm" href="{% url 'falling_behind' %}">All items</a></div>
+    <table class="tbl"><tbody>
+      {% for r in late|slice:":6" %}{% include "backlog/_attention_row.html" %}{% endfor %}
+      {% for r in at_risk|slice:":4" %}{% include "backlog/_attention_row.html" %}{% endfor %}
+      {% if not late and not at_risk %}<tr><td class="muted">Nothing late or at risk until {{ horizon_end|date:"d M Y" }}.</td></tr>{% endif %}
+    </tbody></table>
+  </div>
+  <div class="space-y-6">
+    <div class="card">
+      <h2 class="h2">Epics at risk</h2>
+      <ul class="space-y-2 text-sm">{% for e in epics %}<li class="flex items-center justify-between gap-2"><a class="link truncate" href="{% url 'epic_detail' e.key %}">{{ e.key }} <span class="font-normal text-slate-700">{{ e.summary }}</span></a>{% include "_status.html" with status=e.status %}</li>{% empty %}<li class="muted">None.</li>{% endfor %}</ul>
+    </div>
+    <div class="card">
+      <h2 class="h2">Open work by source</h2>
+      {% with top=by_source.0.points_open %}
+      <ul class="space-y-2">{% for r in by_source %}<li><div class="flex justify-between text-sm"><span>{{ r.name }}</span><span class="text-slate-500">{{ r.points_open|num }} pt</span></div>
+        <div class="mt-1 h-2 rounded-full bg-slate-100"><div class="h-2 rounded-full bg-indigo-500" style="width: {{ r.points_open|pct:top|floatformat:0 }}%"></div></div></li>{% endfor %}</ul>
+      {% endwith %}
+    </div>
+  </div>
+</div>
+{% elif not error %}
+<div class="card text-center"><p class="muted">Add a team to see the dashboard.</p>{% if is_sm %}<a class="btn mt-3" href="{% url 'team_new' %}">Add a team</a>{% endif %}</div>
+{% endif %}
+{% endblock %}

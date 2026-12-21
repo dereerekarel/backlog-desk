@@ -1,22 +1,25 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}{{ row.epic.key }}{% endblock %}
+{% block heading %}{% if row %}{{ row.epic.key }} · {{ row.epic.summary }}{% endif %}{% endblock %}
 {% block content %}
 {% if row %}
-<a class="link text-sm" href="{% url 'epics' %}">All epics</a>
-<h1 class="h1 mt-2">{% include "_key.html" with item=row.epic %} {{ row.epic.summary }}</h1>
-<div class="mb-4 grid gap-4 sm:grid-cols-4">
-  <div class="card"><div class="muted">Progress</div><div class="text-xl font-semibold">{{ row.pct }}%</div><div class="text-xs text-slate-500">{{ row.points_done|floatformat:"-1" }} of {{ row.points_total|floatformat:"-1" }} points</div></div>
-  <div class="card"><div class="muted">Due</div><div class="text-xl font-semibold">{{ row.epic.due|date:"d M Y"|default:"–" }}</div></div>
-  <div class="card"><div class="muted">Health</div><div class="mt-1">{% include "_status.html" with status=row.health %}</div></div>
-  <div class="card"><div class="muted">Overdue / blocked</div><div class="text-xl font-semibold">{{ row.overdue|length }} / {{ row.blocked|length }}</div></div>
+<a class="link mb-3 inline-block text-sm" href="{% url 'epics' %}">← All epics</a>
+<div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+  <div class="stat"><div class="stat-label">Progress</div><div class="stat-value">{{ row.pct }}%</div><div class="mt-2 h-2 rounded-full bg-slate-100"><div class="h-2 rounded-full bg-indigo-500" style="width: {{ row.pct }}%"></div></div><div class="mt-1 text-xs text-slate-500">{{ row.points_done|num }} of {{ row.points_total|num }} points</div></div>
+  <div class="stat"><div class="stat-label">Due</div><div class="stat-value">{{ row.epic.due|date:"d M Y"|default:"–" }}</div></div>
+  <div class="stat"><div class="stat-label">Health</div><div class="mt-2">{% include "_status.html" with status=row.health %}</div><div class="mt-2 text-xs text-slate-500">{{ row.epic.source }}{% if row.epic.horizon %} · {{ row.epic.horizon }}{% endif %}</div></div>
+  <div class="stat"><div class="stat-label">Overdue / blocked</div><div class="stat-value">{{ row.overdue|length }} / {{ row.blocked|length }}</div></div>
 </div>
-<div class="card overflow-x-auto">
-<table class="tbl"><thead><tr><th>Key</th><th>Summary</th><th>Status</th><th>Points</th><th>Due</th><th>Assignee</th><th></th></tr></thead><tbody>
+<div class="card overflow-x-auto p-0">
+<table class="tbl"><thead><tr><th>Key</th><th>Summary</th><th>Status</th><th>Solution</th><th class="text-right">Points</th><th>Due</th><th>Assignee</th><th></th></tr></thead><tbody>
 {% for item in row.children %}
-<tr class="{% if item.is_done %}text-slate-400{% endif %}"><td>{% include "_key.html" %}</td><td>{{ item.summary }}</td><td>{{ item.status }}</td><td>{% if item.has_points %}{{ item.points|floatformat:"-1" }}{% endif %}</td>
+<tr class="{% if item.is_done %}text-slate-400{% endif %}"><td>{% include "_key.html" %}</td><td>{{ item.summary }}</td>
+<td><span class="pill {% if item.is_done %}bg-emerald-50 text-emerald-700{% elif item.status_category == 'indeterminate' %}bg-sky-50 text-sky-700{% else %}bg-slate-100 text-slate-600{% endif %}">{{ item.status }}</span></td>
+<td>{{ item.solution }}</td><td class="text-right">{% if item.has_points %}{{ item.points|num }}{% endif %}</td>
 <td class="whitespace-nowrap">{{ item.due|date:"d M Y" }}</td><td>{{ item.assignee }}</td>
-<td>{% if item.blocked and not item.is_done %}<span class="pill bg-red-100 text-red-800">blocked</span>{% endif %}{% if item in row.overdue %}<span class="pill bg-amber-100 text-amber-800">overdue</span>{% endif %}{% if item.due and row.epic.due and item.due > row.epic.due %}<span class="pill bg-amber-100 text-amber-800">after epic due</span>{% endif %}</td></tr>
-{% empty %}<tr><td colspan="7" class="muted">No child items.</td></tr>{% endfor %}
+<td class="space-x-1 whitespace-nowrap">{% if item.blocked and not item.is_done %}<span class="pill bg-rose-100 text-rose-700">blocked</span>{% endif %}{% if item in row.overdue %}<span class="pill bg-orange-100 text-orange-700">overdue</span>{% endif %}{% if item.due and row.epic.due and item.due > row.epic.due %}<span class="pill bg-amber-100 text-amber-800">after epic due</span>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="8" class="muted">No child items.</td></tr>{% endfor %}
 </tbody></table></div>
 {% endif %}
 {% endblock %}

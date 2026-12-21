@@ -1,0 +1,2 @@
+{% if teams|length > 1 %}<form method="get" class="flex items-center gap-2">{% for k, v in request.GET.items %}{% if k != "team" %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endif %}{% endfor %}
+<select name="team" class="select-sm" onchange="this.form.submit()"><option value="">All teams</option>{% for t in teams %}<option {% if t == team %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></form>{% endif %}

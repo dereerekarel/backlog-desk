@@ -1,14 +1,17 @@
 from datetime import date, timedelta
 from urllib.parse import urlencode
 
+from django.conf import settings as django_settings
 from django.contrib import messages
+from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from capacity import services as capacity_services
-from capacity.jira_sync import done_points
-from capacity.models import Team
+from capacity.jira_sync import done_points, ensure_sprints
+from capacity.models import Membership, Team
+from capacity.views import team_overview
 from core.jira import JiraError, clear_cache, get_client
 from core.models import AppSettings
 
@@ -72,7 +75,7 @@ def backlog(request):
         for attr, param in (("project", "team"), ("type", "type"), ("source", "source"), ("solution", "solution"), ("parent_key", "epic")):
             if params.get(param):
                 items = [i for i in items if getattr(i, attr) == params[param]]
-        return {"items": items[:500], "total": len(items), "options": options, "params": params}
+        return {"items": items[:500], "total": len(items), "options": options, "params": params, "today": date.today()}
 
     return _jira_page(request, "backlog/backlog.html", build)
 
@@ -87,7 +90,10 @@ def epics(request):
             services.epic_progress(e, [c for c in children if c.parent_key == e.key], today) for e in epic_items
         ]
         rows.sort(key=lambda r: (-services.SEVERITY[r["health"]], r["epic"].due or date.max))
-        return {"rows": rows}
+        team = request.GET.get("team")
+        if team:
+            rows = [r for r in rows if r["epic"].project == team]
+        return {"rows": rows, "teams": projects, "team": team}
 
     return _jira_page(request, "backlog/epics.html", build)
 
@@ -124,41 +130,104 @@ def _horizon(request, conf):
     return value, end
 
 
+def _forecast(client, items, end, conf):
+    today = date.today()
+    teams = {t.jira_project_key: t for t in Team.objects.all()}
+    cache = {}
+
+    def capacity_for_team(project):
+        team = teams.get(project)
+        if not team:
+            return None
+        if project not in cache:
+            rate, _ = capacity_services.points_per_manday(team, lambda s: done_points(client, s), conf.velocity_sprints)
+            cache[project] = (capacity_services.team_capacity(team, today, end).daily_build, rate)
+        return cache[project]
+
+    due = [i for i in items if i.due and i.due <= end]
+    return services.forecast(due, today, end, capacity_for_team, conf.at_risk_percent)
+
+
+def _gaps(client, items):
+    epics_by_key = {i.key: i for i in items if i.is_epic}
+    missing = sorted({i.parent_key for i in items if i.parent_key and i.parent_key not in epics_by_key})
+    if missing:
+        epics_by_key.update({e.key: e for e in client.items("key in (%s)" % ", ".join(missing[:100]))})
+    return services.data_gaps(items, epics_by_key)
+
+
 def falling_behind(request):
     conf = AppSettings.load()
     horizon, end = _horizon(request, conf)
     tab = request.GET.get("tab", "due")
 
     def build(client, projects):
-        today = date.today()
+        for team in Team.objects.all():
+            ensure_sprints(client, team)
         context = {"horizon": horizon, "horizon_end": end, "horizons": HORIZONS, "tab": tab}
+        items = client.items(_scope(projects) + " AND statusCategory != Done ORDER BY duedate")
+        team = request.GET.get("team")
+        if team:
+            items = [i for i in items if i.project == team]
+        context.update({"teams": projects, "team": team})
         if tab == "gaps":
-            items = client.items(_scope(projects) + " AND statusCategory != Done ORDER BY project, duedate")
-            epics_by_key = {i.key: i for i in items if i.is_epic}
-            missing = {i.parent_key for i in items if i.parent_key and i.parent_key not in epics_by_key}
-            if missing:
-                epics_by_key.update({e.key: e for e in client.items("key in (%s)" % ", ".join(sorted(missing)[:100]))})
-            context["gaps"] = services.data_gaps(items, epics_by_key)
+            context["gaps"] = _gaps(client, items)
             return context
-        items = client.items(_scope(projects) + f' AND statusCategory != Done AND duedate <= "{end.isoformat()}" ORDER BY duedate')
-        teams = {t.jira_project_key: t for t in Team.objects.all()}
-        cache = {}
-
-        def capacity_for_team(project):
-            team = teams.get(project)
-            if not team:
-                return None
-            if project not in cache:
-                rate, _ = capacity_services.points_per_manday(team, lambda s: done_points(client, s), conf.velocity_sprints)
-                cap = capacity_services.team_capacity(team, today, end)
-                cache[project] = (cap.daily_build, rate)
-            return cache[project]
-
-        rows = services.forecast(items, today, end, capacity_for_team, conf.at_risk_percent)
-        context.update({"rows": rows, "epics": services.epic_rollup(rows)})
+        rows = _forecast(client, items, end, conf)
+        counts = {s: sum(1 for r in rows if r["status"] == s) for s in (services.LATE, services.AT_RISK, services.ON_TRACK, services.NO_FORECAST)}
+        context.update({"rows": rows, "epics": services.epic_rollup(rows), "counts": counts})
         return context
 
     return _jira_page(request, "backlog/falling_behind.html", build)
+
+
+# -- dashboard ------------------------------------------------------------
+def dashboard(request):
+    conf = AppSettings.load()
+    profile = request.user.profile
+    setup = [
+        ("Jira site URL set", bool(conf.jira_url), "settings"),
+        ("Your Jira token saved", profile.has_jira_token or django_settings.DEMO_JIRA, "my_token"),
+        ("Story points and Sprint fields chosen", bool(conf.field_story_points and conf.field_sprint) or django_settings.DEMO_JIRA, "settings"),
+        ("At least one team", Team.objects.exists(), "team_new"),
+        ("People added to the teams", Membership.objects.exists(), "member_new"),
+    ]
+    context = {"setup": setup, "setup_done": all(done for _, done, _ in setup)}
+    projects = _projects()
+    if not projects:
+        return render(request, "backlog/dashboard.html", context)
+    try:
+        client = get_client(request.user)
+        today = date.today()
+        end = today + timedelta(days=conf.default_horizon_days)
+        for team in Team.objects.all():
+            ensure_sprints(client, team)
+        items = client.items(_scope(projects) + " AND statusCategory != Done ORDER BY duedate")
+        rows = _forecast(client, items, end, conf)
+        arch = []
+        for team in Team.objects.exclude(architecture_sprint=""):
+            arch += services.architecture_rows(
+                client.items(f"project = {q(team.jira_project_key)} AND sprint = {q(team.architecture_sprint)} ORDER BY priority, duedate"),
+                conf.arch_question_label,
+            )
+        work = [i for i in items if not i.is_epic]
+        context.update({
+            "today": today,
+            "horizon_end": end,
+            "late": [r for r in rows if r["status"] == services.LATE],
+            "at_risk": [r for r in rows if r["status"] == services.AT_RISK],
+            "overdue": [i for i in work if i.due and i.due < today],
+            "external": [i for i in work if i.source.lower() == "external"],
+            "gaps": _gaps(client, items),
+            "questions": [r for r in arch if r["kind"] == "Question"],
+            "deliverables": [r for r in arch if r["kind"] == "Deliverable"],
+            "epics": services.epic_rollup(rows)[:6],
+            "teams": [team_overview(t, client, conf) for t in Team.objects.all()],
+            "by_source": services.group_by(items, "source"),
+        })
+    except JiraError as exc:
+        context["error"] = str(exc)
+    return render(request, "backlog/dashboard.html", context)
 
 
 # -- source and solution --------------------------------------------------
@@ -218,15 +287,23 @@ def priorities(request):
 def priorities_move(request):
     conf = AppSettings.load()
     key, bucket = request.POST.get("key", ""), request.POST.get("bucket", "")
+    ajax = request.headers.get("X-Requested-With") == "fetch"
     if bucket not in BUCKETS or not conf.field_horizon:
+        if ajax:
+            return HttpResponse("Unknown bucket", status=400)
         messages.error(request, "Unknown bucket.")
         return redirect("priorities")
     try:
-        get_client(request.user).update_fields(key, {conf.field_horizon: {"value": bucket}})
+        get_client(request.user).set_field(key, conf.field_horizon, {"value": bucket})
         clear_cache()
-        messages.success(request, f"{key} moved to {bucket}.")
     except JiraError as exc:
+        if ajax:
+            return HttpResponse(str(exc), status=502)
         messages.error(request, str(exc))
+    else:
+        if ajax:
+            return HttpResponse("ok")
+        messages.success(request, f"{key} moved to {bucket}.")
     team = request.POST.get("team")
     url = reverse("priorities")
     return redirect(f"{url}?{urlencode({'team': team})}" if team else url)

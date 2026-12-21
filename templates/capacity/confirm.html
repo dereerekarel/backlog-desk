@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+{% block content %}
+<div class="card max-w-lg"><p class="mb-4">{{ text }}</p>
+<form method="post">{% csrf_token %}<button class="btn bg-rose-600 hover:bg-rose-500">Remove</button> <a class="btn-light" href="{% url 'teams' %}">Cancel</a></form></div>
+{% endblock %}

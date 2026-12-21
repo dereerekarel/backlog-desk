@@ -1,0 +1,2 @@
+<tr><td class="w-24">{% include "_status.html" with status=r.status %}</td><td class="w-28">{% include "_key.html" with item=r.item %}</td><td>{{ r.item.summary }}<div class="text-xs text-slate-500">{{ r.item.project }}{% if r.item.parent_summary %} · {{ r.item.parent_summary }}{% endif %}</div></td>
+<td class="whitespace-nowrap text-right text-sm {% if r.days_late %}text-rose-600{% else %}text-slate-500{% endif %}">{% if r.days_late %}{{ r.days_late }} d late{% else %}due {{ r.item.due|date:"d M" }}{% endif %}</td></tr>

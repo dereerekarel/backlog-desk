@@ -1,5 +1,5 @@
-{% load static %}<!DOCTYPE html>
-<html lang="en">
+{% load static ui %}<!DOCTYPE html>
+<html lang="en" class="h-full">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,50 +7,75 @@
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   <script src="{% static 'js/htmx.min.js' %}" defer></script>
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-800" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+<body class="h-full bg-slate-100 text-slate-800 antialiased" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
 {% if user.is_authenticated %}
-<header class="border-b border-slate-200 bg-white">
-  <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 text-sm">
-    <a href="{% url 'home' %}" class="font-semibold text-indigo-700">Backlog Desk</a>
-    <nav class="flex flex-wrap gap-x-4 gap-y-1">
-      <a class="hover:text-indigo-700" href="{% url 'backlog' %}">Backlog</a>
-      <a class="hover:text-indigo-700" href="{% url 'priorities' %}">Priorities</a>
-      <a class="hover:text-indigo-700" href="{% url 'epics' %}">Epics</a>
-      <a class="hover:text-indigo-700" href="{% url 'falling_behind' %}">Falling behind</a>
-      <a class="hover:text-indigo-700" href="{% url 'source_solution' %}">Source &amp; solution</a>
-      <a class="hover:text-indigo-700" href="{% url 'architecture' %}">Architecture</a>
-      <span class="text-slate-300">|</span>
-      <a class="hover:text-indigo-700" href="{% url 'capacity' %}">Capacity</a>
-      <a class="hover:text-indigo-700" href="{% url 'split' %}">Sprint split</a>
-      <a class="hover:text-indigo-700" href="{% url 'teams' %}">Teams</a>
-      {% if is_sm %}<span class="text-slate-300">|</span>
-      <a class="hover:text-indigo-700" href="{% url 'users' %}">Users</a>
-      <a class="hover:text-indigo-700" href="{% url 'settings' %}">Settings</a>{% endif %}
+<div class="flex min-h-full">
+  <aside class="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col bg-slate-900 px-3 py-5 lg:flex">
+    <a href="{% url 'home' %}" class="mb-6 flex items-center gap-2 px-3">
+      <span class="flex size-8 items-center justify-center rounded-lg bg-indigo-500 text-sm font-bold text-white">BD</span>
+      <span class="text-base font-semibold text-white">Backlog Desk</span>
+    </a>
+    <nav class="flex flex-1 flex-col gap-1 overflow-y-auto">
+      {% include "_nav.html" with name="home" match="home" ico="home" label="Dashboard" %}
+      <p class="mt-4 mb-1 px-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Follow-up</p>
+      {% include "_nav.html" with name="falling_behind" match="falling_behind" ico="clock" label="Falling behind" %}
+      {% include "_nav.html" with name="epics" match="epics epic_detail" ico="stack" label="Epics" %}
+      {% include "_nav.html" with name="priorities" match="priorities" ico="priorities" label="Priorities" %}
+      {% include "_nav.html" with name="source_solution" match="source_solution" ico="pie" label="Source &amp; solution" %}
+      {% include "_nav.html" with name="architecture" match="architecture" ico="cube" label="Architecture" %}
+      {% include "_nav.html" with name="backlog" match="backlog" ico="list" label="Backlog" %}
+      <p class="mt-4 mb-1 px-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Capacity</p>
+      {% include "_nav.html" with name="capacity" match="capacity" ico="chart" label="Sprints &amp; velocity" %}
+      {% include "_nav.html" with name="split" match="split" ico="sliders" label="Sprint split" %}
+      {% include "_nav.html" with name="planner_home" match="planner_home planner_team planner" ico="calendar" label="Day planner" %}
+      {% include "_nav.html" with name="teams" match="teams team_new team_edit member_new member_edit team_delete" ico="users" label="Teams &amp; people" %}
+      {% if is_sm %}
+      <p class="mt-4 mb-1 px-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Admin</p>
+      {% include "_nav.html" with name="users" match="users" ico="key" label="Logins" %}
+      {% include "_nav.html" with name="settings" match="settings" ico="cog" label="Settings" %}
+      {% endif %}
     </nav>
-    <div class="ml-auto flex items-center gap-3">
-      <form method="post" action="{% url 'refresh' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn-light" title="Read fresh data from Jira">Refresh</button></form>
-      <a class="hover:text-indigo-700" href="{% url 'my_token' %}">{{ user.username }} ({% if is_sm %}SM{% else %}PO{% endif %})</a>
-      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="text-slate-500 hover:text-slate-800">Log out</button></form>
+    <div class="mt-4 border-t border-white/10 pt-4">
+      <a href="{% url 'my_token' %}" class="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-slate-300 hover:bg-white/5">
+        <span class="flex size-8 items-center justify-center rounded-full bg-slate-700 text-xs font-semibold uppercase text-white">{{ user.username|slice:":2" }}</span>
+        <span><span class="block font-medium text-white">{{ user.username }}</span><span class="text-xs">{% if is_sm %}Scrum master{% else %}Product owner{% endif %}</span></span>
+      </a>
+      <form method="post" action="{% url 'logout' %}" class="mt-1">{% csrf_token %}<button class="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-slate-400 hover:bg-white/5 hover:text-white">{% icon "logout" "size-5" %} Log out</button></form>
     </div>
+  </aside>
+  <div class="flex min-w-0 flex-1 flex-col lg:pl-60">
+    <header class="sticky top-0 z-20 flex items-center gap-3 border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur sm:px-6">
+      <nav class="flex gap-3 overflow-x-auto text-sm lg:hidden">
+        <a href="{% url 'home' %}" class="font-semibold text-indigo-700">BD</a>
+        <a href="{% url 'falling_behind' %}">Falling behind</a><a href="{% url 'epics' %}">Epics</a><a href="{% url 'priorities' %}">Priorities</a>
+        <a href="{% url 'capacity' %}">Sprints</a><a href="{% url 'planner_home' %}">Planner</a><a href="{% url 'teams' %}">Teams</a>
+      </nav>
+      <div class="hidden min-w-0 lg:block">
+        <h1 class="truncate text-lg font-semibold text-slate-900">{% block heading %}{% endblock %}</h1>
+      </div>
+      <div class="ml-auto flex items-center gap-2">
+        {% block actions %}{% endblock %}
+        <form method="post" action="{% url 'refresh' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button class="btn-light" title="Read fresh data from Jira">{% icon "refresh" "size-4" %}<span class="hidden sm:inline">Refresh</span></button></form>
+      </div>
+    </header>
+    <main class="w-full max-w-screen-2xl flex-1 px-4 py-6 sm:px-6">
+      {% if demo %}<div class="mb-4 flex items-center gap-2 rounded-lg border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm text-sky-900">{% icon "question" "size-5 text-sky-500" %} Demo mode: Jira is replaced by sample data. Changes last until the server restarts.</div>{% endif %}
+      {% if not has_jira_token %}<div class="mb-4 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">{% icon "key" "size-5 text-amber-500" %} Connect your Jira account under <a class="link" href="{% url 'my_token' %}">My Jira token</a> to see Jira data.</div>{% endif %}
+      {% for message in messages %}
+      <div class="mb-4 flex items-center gap-2 rounded-lg border px-4 py-2.5 text-sm {% if message.tags == 'error' %}border-rose-200 bg-rose-50 text-rose-900{% elif message.tags == 'warning' %}border-amber-200 bg-amber-50 text-amber-900{% else %}border-emerald-200 bg-emerald-50 text-emerald-900{% endif %}">{% if message.tags == 'error' or message.tags == 'warning' %}{% icon "alert" "size-5 shrink-0" %}{% else %}{% icon "check" "size-5 shrink-0" %}{% endif %}{{ message }}</div>
+      {% endfor %}
+      {% if error %}<div class="mb-4 flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-900">{% icon "alert" "size-5 shrink-0" %}{{ error }}</div>{% endif %}
+      {% block content %}{% endblock %}
+    </main>
   </div>
-</header>
-{% endif %}
-<main class="mx-auto max-w-7xl px-4 py-6">
-  {% if demo %}<div class="mb-4 rounded-md border border-sky-300 bg-sky-50 px-4 py-2 text-sm">Demo mode: Jira is replaced by made-up sample data. Changes to Jira data last until the server restarts.</div>{% endif %}
-  {% if user.is_authenticated and not has_jira_token %}
-  <div class="mb-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-2 text-sm">Add your Jira email and API token under <a class="link" href="{% url 'my_token' %}">My Jira token</a> to see Jira data.</div>
-  {% endif %}
-  {% for message in messages %}
-  <div class="mb-4 rounded-md border px-4 py-2 text-sm {% if message.tags == 'error' %}border-red-300 bg-red-50{% elif message.tags == 'warning' %}border-amber-300 bg-amber-50{% else %}border-emerald-300 bg-emerald-50{% endif %}">{{ message }}</div>
-  {% endfor %}
-  {% if error %}<div class="mb-4 rounded-md border border-red-300 bg-red-50 px-4 py-2 text-sm">{{ error }}</div>{% endif %}
-  {% block content %}{% endblock %}
-</main>
-{% if user.is_authenticated and not has_jira_token and request.resolver_match.url_name != "my_token" %}
-<dialog id="jira-token-dialog" class="m-auto w-full max-w-md rounded-lg p-0 shadow-xl backdrop:bg-slate-900/40">
+</div>
+{% if not has_jira_token and request.resolver_match.url_name != "my_token" %}
+<dialog id="jira-token-dialog" class="m-auto w-full max-w-md rounded-xl p-0 shadow-2xl backdrop:bg-slate-900/50">
   <form method="post" action="{% url 'my_token' %}" class="p-6">{% csrf_token %}
     <input type="hidden" name="next" value="{{ request.get_full_path }}">
-    <h2 class="h1 mb-2">Connect your Jira account</h2>
+    <div class="mb-3 flex size-10 items-center justify-center rounded-full bg-indigo-100 text-indigo-600">{% icon "key" "size-5" %}</div>
+    <h2 class="mb-2 text-lg font-semibold">Connect your Jira account</h2>
     <p class="muted mb-4">Backlog Desk reads and writes Jira as you, so changes show your name in Jira. Create an API token at
       <a class="link" href="https://id.atlassian.com/manage-profile/security/api-tokens" target="_blank" rel="noopener">id.atlassian.com, Security, API tokens</a>, then paste it here. It is stored encrypted.</p>
     <div><label for="dlg-email">Jira email</label><input id="dlg-email" type="email" name="jira_email" required autofocus value="{{ user.profile.jira_email }}"></div>
@@ -68,5 +93,17 @@
   });
 </script>
 {% endif %}
+{% else %}
+<main class="flex min-h-full items-center justify-center px-4">{% block anonymous %}{% endblock %}</main>
+{% endif %}
+<script>
+  // Fill a name field from the chosen option of a dropdown marked data-autoname.
+  document.addEventListener("change", function (e) {
+    if (!e.target.matches("select[data-autoname]")) return;
+    var name = document.getElementById("id_name");
+    var text = e.target.options[e.target.selectedIndex].text.replace(/\s*\([^)]*\)$/, "");
+    if (name && e.target.value && (!name.value || name.dataset.auto === "1")) { name.value = text; name.dataset.auto = "1"; }
+  });
+</script>
 </body>
 </html>

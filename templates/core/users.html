@@ -1,24 +1,25 @@
 {% extends "base.html" %}
-{% block title %}Users{% endblock %}
+{% block title %}Logins{% endblock %}
+{% block heading %}Logins{% endblock %}
 {% block content %}
-<h1 class="h1">Users</h1>
 <div class="grid gap-6 lg:grid-cols-3">
-  <div class="card lg:col-span-2">
-    <table class="tbl"><thead><tr><th>User</th><th>Role</th><th>Jira token</th></tr></thead><tbody>
+  <div class="card overflow-x-auto p-0 lg:col-span-2">
+    <table class="tbl"><thead><tr><th>User</th><th>Role</th><th>Jira</th></tr></thead><tbody>
     {% for p in people %}
-      <tr><td>{{ p.user.username }}</td>
-        <td><form method="post" action="{% url 'user_role' p.pk %}" class="flex gap-2">{% csrf_token %}
-          <select name="role" class="w-auto rounded-md border border-slate-300 px-2 py-1 text-sm" onchange="this.form.submit()">
+      <tr><td class="font-medium">{{ p.user.username }}</td>
+        <td><form method="post" action="{% url 'user_role' p.pk %}">{% csrf_token %}
+          <select name="role" class="select-sm" onchange="this.form.submit()">
             <option value="SM" {% if p.role == 'SM' %}selected{% endif %}>Scrum master</option>
             <option value="PO" {% if p.role == 'PO' %}selected{% endif %}>Product owner</option>
           </select></form></td>
-        <td>{% if p.has_jira_token %}saved{% else %}<span class="text-slate-400">not yet</span>{% endif %}</td></tr>
+        <td>{% if p.has_jira_token %}<span class="pill bg-emerald-100 text-emerald-700">connected</span>{% else %}<span class="pill bg-slate-100 text-slate-500">not yet</span>{% endif %}</td></tr>
     {% endfor %}
     </tbody></table>
   </div>
-  <div class="card">
+  <div class="card h-fit">
     <h2 class="h2">New login</h2>
-    <form method="post">{% csrf_token %}{{ form.as_div }}<button class="btn">Create</button></form>
+    <p class="muted mb-3">They connect their own Jira account the first time they log in.</p>
+    <form method="post">{% csrf_token %}{{ form.as_div }}<button class="btn">Create login</button></form>
   </div>
 </div>
 {% endblock %}

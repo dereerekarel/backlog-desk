@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+{% block content %}
+<div class="card max-w-xl">
+  <p class="muted mb-4">A team is one Jira project. Pick the project and its Scrum board; Backlog Desk then reads the sprints and plans run duty by itself.</p>
+  <form method="post">{% csrf_token %}{{ form.as_div }}
+    <div class="flex items-center gap-2"><button class="btn">Save team</button> <a class="btn-light" href="{% url 'teams' %}">Cancel</a>
+    {% if team %}<a class="ml-auto text-sm text-rose-600 hover:underline" href="{% url 'team_delete' team.pk %}">Remove team</a>{% endif %}</div>
+  </form>
+</div>
+{% endblock %}

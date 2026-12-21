@@ -1,21 +1,47 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Priorities{% endblock %}
+{% block heading %}Priorities{% endblock %}
 {% block content %}
-<div class="mb-4 flex flex-wrap items-center gap-3">
-  <h1 class="h1 mb-0">Priorities</h1>
-  {% if teams %}<form method="get"><select name="team" class="w-auto rounded-md border border-slate-300 px-2 py-1 text-sm" onchange="this.form.submit()"><option value="">All teams</option>{% for t in teams %}<option {% if t == team %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></form>{% endif %}
-  <span class="muted">Moving an epic writes its Horizon field in Jira.</span>
-</div>
+<div class="mb-4 flex flex-wrap items-center gap-3">{% include "_team_filter.html" %}<p class="muted">Drag an epic to another column. The change is written to the Horizon field in Jira.</p></div>
 {% if columns %}
 <div class="grid gap-4 lg:grid-cols-4">
   {% for bucket, epics in columns %}
-  <div class="rounded-lg bg-slate-100 p-3"><h2 class="h2">{{ bucket }} <span class="muted font-normal">{{ epics|length }}</span></h2>
-    {% for e in epics %}{% include "backlog/_epic_card.html" %}{% empty %}<p class="muted">Empty</p>{% endfor %}
+  <div class="dropzone min-h-40 rounded-xl border-2 border-transparent bg-slate-200/60 p-3 transition" data-bucket="{{ bucket }}">
+    <h2 class="mb-3 flex items-center gap-2 font-semibold"><span class="size-2.5 rounded-full {% if bucket == 'Now' %}bg-rose-500{% elif bucket == 'Next' %}bg-amber-500{% else %}bg-sky-500{% endif %}"></span>{{ bucket }} <span class="count text-sm font-normal text-slate-500">{{ epics|length }}</span></h2>
+    {% for e in epics %}{% include "backlog/_epic_card.html" %}{% endfor %}
   </div>
   {% endfor %}
-  <div class="rounded-lg border border-dashed border-slate-300 p-3"><h2 class="h2">Not placed <span class="muted font-normal">{{ unsorted|length }}</span></h2>
-    {% for e in unsorted %}{% include "backlog/_epic_card.html" %}{% empty %}<p class="muted">All epics are placed.</p>{% endfor %}
+  <div class="dropzone min-h-40 rounded-xl border-2 border-dashed border-slate-300 p-3" data-bucket="">
+    <h2 class="mb-3 font-semibold text-slate-600">Not placed <span class="count text-sm font-normal text-slate-500">{{ unsorted|length }}</span></h2>
+    {% for e in unsorted %}{% include "backlog/_epic_card.html" %}{% endfor %}
   </div>
 </div>
+<form id="move-form" method="post" action="{% url 'priorities_move' %}">{% csrf_token %}</form>
+<script>
+  (function () {
+    var dragged = null;
+    var token = document.querySelector("#move-form [name=csrfmiddlewaretoken]").value;
+    document.querySelectorAll("[data-epic]").forEach(function (card) {
+      card.addEventListener("dragstart", function () { dragged = card; card.classList.add("opacity-50"); });
+      card.addEventListener("dragend", function () { card.classList.remove("opacity-50"); });
+    });
+    function counts() { document.querySelectorAll(".dropzone").forEach(function (z) { z.querySelector(".count").textContent = z.querySelectorAll("[data-epic]").length; }); }
+    document.querySelectorAll(".dropzone").forEach(function (zone) {
+      zone.addEventListener("dragover", function (e) { if (zone.dataset.bucket) { e.preventDefault(); zone.classList.add("border-indigo-400"); } });
+      zone.addEventListener("dragleave", function () { zone.classList.remove("border-indigo-400"); });
+      zone.addEventListener("drop", function (e) {
+        e.preventDefault(); zone.classList.remove("border-indigo-400");
+        if (!dragged || dragged.parentElement === zone) return;
+        var from = dragged.parentElement, card = dragged;
+        zone.appendChild(card); counts();
+        var body = new FormData(); body.append("key", card.dataset.epic); body.append("bucket", zone.dataset.bucket);
+        fetch("{% url 'priorities_move' %}", { method: "POST", body: body, headers: { "X-CSRFToken": token, "X-Requested-With": "fetch" } })
+          .then(function (r) { if (!r.ok) throw new Error(); card.classList.add("ring-2", "ring-emerald-400"); setTimeout(function () { card.classList.remove("ring-2", "ring-emerald-400"); }, 900); })
+          .catch(function () { from.appendChild(card); counts(); alert("Jira did not accept the change."); });
+      });
+    });
+  })();
+</script>
 {% endif %}
 {% endblock %}

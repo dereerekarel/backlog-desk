@@ -14,7 +14,11 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         conf = AppSettings.load()
         conf.jira_url = conf.jira_url or "https://demo.atlassian.net"
-        conf.field_horizon = conf.field_horizon or "horizon"
+        conf.field_horizon = conf.field_horizon or "Horizon"
+        conf.field_story_points = conf.field_story_points or "Story point estimate"
+        conf.field_sprint = conf.field_sprint or "Sprint"
+        conf.field_source = conf.field_source or "Source"
+        conf.field_solution = conf.field_solution or "Solution"
         conf.save()
         alpha, _ = Team.objects.get_or_create(
             jira_project_key="ALPHA", defaults={"name": "Alpha", "board_id": 1, "architecture_sprint": "Architecture"}
@@ -22,16 +26,16 @@ class Command(BaseCommand):
         beta, _ = Team.objects.get_or_create(
             jira_project_key="BETA", defaults={"name": "Beta", "board_id": 2, "architecture_sprint": "Architecture"}
         )
-        people = [("Ann", {alpha: 100}), ("Bob", {alpha: 100}), ("Chris", {alpha: 60, beta: 40}),
-                  ("Dina", {beta: 100}), ("Eva", {beta: 100})]
+        people = [("Ann Peeters", {alpha: 100}), ("Bob Janssens", {alpha: 100}), ("Chris Maes", {alpha: 60, beta: 40}),
+                  ("Dina Claes", {beta: 100}), ("Eva Wouters", {beta: 100})]
         for name, shares in people:
-            member, _ = Member.objects.get_or_create(name=name)
+            member, _ = Member.objects.get_or_create(name=name, defaults={"jira_account_id": f"demo-{name.split()[0].lower()}"})
             for team, share in shares.items():
                 Membership.objects.update_or_create(member=member, team=team, defaults={"share": share})
         client = demo_client()
         for team in (alpha, beta):
             sync_sprints(client, team)
-            for sprint in Sprint.objects.filter(team=team):
+            for sprint in Sprint.objects.filter(team=team, state="closed"):
                 fill_roster(team, sprint.start, sprint.end)
         for username, role in (("sm", Profile.SM), ("po", Profile.PO)):
             user, created = User.objects.get_or_create(username=username)

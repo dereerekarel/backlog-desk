@@ -1,41 +1,49 @@
 {% extends "base.html" %}
-{% block title %}Teams{% endblock %}
+{% load ui %}
+{% block title %}Teams & people{% endblock %}
+{% block heading %}Teams &amp; people{% endblock %}
+{% block actions %}{% if is_sm %}<a class="btn-light" href="{% url 'member_new' %}">{% icon "plus" "size-4" %}Person</a><a class="btn" href="{% url 'team_new' %}">{% icon "plus" "size-4" %}Team</a>{% endif %}{% endblock %}
 {% block content %}
-<div class="mb-4 flex items-center gap-3">
-  <h1 class="h1 mb-0">Teams</h1>
-  {% if is_sm %}<a class="btn" href="{% url 'team_new' %}">New team</a><a class="btn-light" href="{% url 'member_new' %}">New member</a>{% endif %}
-</div>
-<div class="grid gap-6 lg:grid-cols-3">
-  <div class="space-y-4 lg:col-span-2">
+<div class="grid gap-6 xl:grid-cols-3">
+  <div class="grid gap-6 md:grid-cols-2 xl:col-span-2">
     {% for team in teams %}
-    <div class="card">
-      <div class="mb-2 flex flex-wrap items-center gap-3">
-        <h2 class="h2 mb-0">{{ team.name }}</h2>
-        <span class="muted">Jira project {{ team.jira_project_key }} · board {{ team.board_id }} · run duty {{ team.run_fte }} FTE{% if team.architecture_sprint %} · architecture sprint "{{ team.architecture_sprint }}"{% endif %}</span>
-        <div class="ml-auto flex gap-2">
-          <a class="btn" href="{% url 'planner_team' team.pk %}">Day planner</a>
-          {% if is_sm %}<a class="btn-light" href="{% url 'team_edit' team.pk %}">Edit</a>{% endif %}
-        </div>
+    <div class="card flex flex-col">
+      <div class="mb-1 flex items-start justify-between gap-2">
+        <div><h2 class="h2 mb-0">{{ team.name }}</h2><p class="text-xs text-slate-500">Jira project {{ team.jira_project_key }} · board {{ team.board_id }}</p></div>
+        {% if is_sm %}<a class="btn-light btn-sm" href="{% url 'team_edit' team.pk %}">Edit</a>{% endif %}
       </div>
-      <table class="tbl"><thead><tr><th>Member</th><th>Share</th><th></th></tr></thead><tbody>
-      {% for ms in team.memberships.all %}
-        <tr><td>{{ ms.member.name }}{% if not ms.member.active %} <span class="text-slate-400">(archived)</span>{% endif %}</td><td>{{ ms.share }}%</td>
-        <td class="text-right">{% if is_sm %}<a class="link" href="{% url 'member_edit' ms.member.pk %}">Edit</a>{% endif %}</td></tr>
-      {% empty %}<tr><td colspan="3" class="muted">No members yet.</td></tr>{% endfor %}
-      </tbody></table>
+      <div class="my-3 flex flex-wrap gap-2 text-xs">
+        <span class="pill bg-orange-100 text-orange-700">Run duty {{ team.run_fte|num:1 }} FTE</span>
+        <span class="pill bg-violet-100 text-violet-700">Scrum events {{ team.scrum_events_percent }}%</span>
+        {% if team.architecture_sprint %}<span class="pill bg-sky-100 text-sky-700">Architecture: {{ team.architecture_sprint }}</span>{% endif %}
+      </div>
+      <ul class="flex-1 divide-y divide-slate-100">
+        {% for ms in team.memberships.all %}
+        <li class="flex items-center gap-3 py-2">
+          <span class="flex size-8 items-center justify-center rounded-full bg-indigo-100 text-xs font-semibold text-indigo-700">{{ ms.member.name|slice:":2"|upper }}</span>
+          <span class="flex-1 text-sm {% if not ms.member.active %}text-slate-400 line-through{% endif %}">{{ ms.member.name }}</span>
+          <span class="w-24"><span class="block h-1.5 rounded-full bg-slate-100"><span class="block h-1.5 rounded-full bg-indigo-400" style="width: {{ ms.share }}%"></span></span></span>
+          <span class="w-10 text-right text-xs text-slate-500">{{ ms.share }}%</span>
+          {% if is_sm %}<a class="text-xs text-indigo-600 hover:underline" href="{% url 'member_edit' ms.member.pk %}">Edit</a>{% endif %}
+        </li>
+        {% empty %}<li class="muted py-2">No people yet.</li>{% endfor %}
+      </ul>
+      <a class="btn-light mt-4 justify-center" href="{% url 'planner_team' team.pk %}">{% icon "calendar" "size-4" %}Open day planner</a>
     </div>
     {% empty %}
-    <div class="card muted">No teams yet.{% if is_sm %} Add one per Jira project.{% endif %}</div>
+    <div class="card md:col-span-2 text-center"><p class="muted">No teams yet.</p>{% if is_sm %}<a class="btn mt-3" href="{% url 'team_new' %}">Add your first team</a>{% endif %}</div>
     {% endfor %}
   </div>
-  <div class="card">
+  <div class="card h-fit">
     <h2 class="h2">Days off for everyone</h2>
-    <p class="muted mb-3">Public holidays are added automatically. Add bridge days here.</p>
-    {% if is_sm %}<form method="post" action="{% url 'holiday_add' %}" class="mb-4">{% csrf_token %}{{ holiday_form.as_div }}<button class="btn">Add day off</button></form>{% endif %}
+    <p class="muted mb-3">Belgian public holidays are added automatically. Add bridge days here.</p>
+    {% if is_sm %}<form method="post" action="{% url 'holiday_add' %}" class="mb-4 grid grid-cols-2 gap-2">{% csrf_token %}
+      <div class="mb-0">{{ holiday_form.date.label_tag }}{{ holiday_form.date }}</div><div class="mb-0">{{ holiday_form.name.label_tag }}{{ holiday_form.name }}</div>
+      <button class="btn col-span-2 justify-center">Add day off</button></form>{% endif %}
     <ul class="divide-y divide-slate-100 text-sm">
-      {% for h in holidays %}<li class="flex items-center justify-between py-1.5"><span>{{ h.date|date:"D d M Y" }} · {{ h.name }}</span>
-        {% if is_sm and not h.automatic %}<form method="post" action="{% url 'holiday_delete' h.pk %}">{% csrf_token %}<button class="text-xs text-red-600">remove</button></form>{% endif %}</li>
-      {% empty %}<li class="muted">Holidays appear once a sprint is planned.</li>{% endfor %}
+      {% for h in holidays %}<li class="flex items-center gap-3 py-2"><span class="w-20 text-xs font-medium text-slate-500">{{ h.date|date:"D d M" }}</span><span class="flex-1">{{ h.name }}</span>
+        {% if is_sm and not h.automatic %}<form method="post" action="{% url 'holiday_delete' h.pk %}">{% csrf_token %}<button class="text-xs text-rose-600 hover:underline">remove</button></form>{% endif %}</li>
+      {% empty %}<li class="muted py-2">Holidays appear once sprints are read.</li>{% endfor %}
     </ul>
   </div>
 </div>

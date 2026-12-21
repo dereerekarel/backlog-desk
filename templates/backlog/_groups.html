@@ -1,7 +1,9 @@
-<div class="card overflow-x-auto"><h2 class="h2">By {{ title }}</h2>
-<table class="tbl"><thead><tr><th>{{ title|capfirst }}</th><th>Open items</th><th>Open points</th><th>Done (last 90 days incl.)</th><th>Overdue</th></tr></thead><tbody>
-{% for r in rows %}<tr><td>{{ r.name }}</td><td>{{ r.count }}</td><td>{{ r.points_open|floatformat:"-1" }}</td>
-<td><div class="flex items-center gap-2"><div class="h-2 w-24 rounded bg-slate-100"><div class="h-2 rounded bg-indigo-500" style="width: {{ r.pct_done }}%"></div></div><span class="text-xs">{{ r.pct_done }}%</span></div></td>
-<td>{% if r.overdue %}<span class="pill bg-red-100 text-red-800">{{ r.overdue }}</span>{% endif %}</td></tr>
-{% empty %}<tr><td colspan="5" class="muted">No items.</td></tr>{% endfor %}
-</tbody></table></div>
+{% load ui %}<div class="card"><h2 class="h2">By {{ title }}</h2>
+{% with top=rows.0.points_open %}
+<ul class="space-y-3">
+{% for r in rows %}<li>
+  <div class="flex items-baseline justify-between gap-2 text-sm"><span class="font-medium">{{ r.name }}</span>
+    <span class="text-xs text-slate-500">{{ r.count }} open · {{ r.points_open|num }} pt · {{ r.pct_done }}% done{% if r.overdue %} · <span class="text-rose-600">{{ r.overdue }} overdue</span>{% endif %}</span></div>
+  <div class="mt-1 h-2.5 rounded-full bg-slate-100"><div class="h-2.5 rounded-full bg-indigo-500" style="width: {{ r.points_open|pct:top|floatformat:0 }}%"></div></div>
+</li>{% empty %}<li class="muted">No items.</li>{% endfor %}
+</ul>{% endwith %}</div>
