@@ -46,5 +46,27 @@
   {% if error %}<div class="mb-4 rounded-md border border-red-300 bg-red-50 px-4 py-2 text-sm">{{ error }}</div>{% endif %}
   {% block content %}{% endblock %}
 </main>
+{% if user.is_authenticated and not has_jira_token and request.resolver_match.url_name != "my_token" %}
+<dialog id="jira-token-dialog" class="m-auto w-full max-w-md rounded-lg p-0 shadow-xl backdrop:bg-slate-900/40">
+  <form method="post" action="{% url 'my_token' %}" class="p-6">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <h2 class="h1 mb-2">Connect your Jira account</h2>
+    <p class="muted mb-4">Backlog Desk reads and writes Jira as you, so changes show your name in Jira. Create an API token at
+      <a class="link" href="https://id.atlassian.com/manage-profile/security/api-tokens" target="_blank" rel="noopener">id.atlassian.com, Security, API tokens</a>, then paste it here. It is stored encrypted.</p>
+    <div><label for="dlg-email">Jira email</label><input id="dlg-email" type="email" name="jira_email" required autofocus value="{{ user.profile.jira_email }}"></div>
+    <div><label for="dlg-token">Jira API token</label><input id="dlg-token" type="password" name="jira_token" required autocomplete="off"></div>
+    <div class="flex justify-end gap-2">
+      <button type="button" class="btn-light" onclick="sessionStorage.setItem('jiraTokenLater', '1'); this.closest('dialog').close()">Later</button>
+      <button class="btn">Save and test</button>
+    </div>
+  </form>
+</dialog>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    var dlg = document.getElementById("jira-token-dialog");
+    if (dlg && !sessionStorage.getItem("jiraTokenLater")) dlg.showModal();
+  });
+</script>
+{% endif %}
 </body>
 </html>

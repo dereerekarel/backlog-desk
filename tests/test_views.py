@@ -109,3 +109,19 @@ class ViewTests(TestCase):
         profile.refresh_from_db()
         self.assertNotIn("secret-token", profile.jira_token_encrypted)
         self.assertEqual(profile.get_jira_token(), "secret-token")
+
+
+class TokenPopupTests(TestCase):
+    def setUp(self):
+        AppSettings.objects.create(pk=1, jira_url="https://example.atlassian.net")
+        self.user = User.objects.create_user("new", password="pw-123456")
+        self.client.force_login(self.user)
+
+    def test_popup_shows_until_token_saved_then_returns_to_page(self):
+        self.assertContains(self.client.get("/"), "jira-token-dialog")
+        self.assertNotContains(self.client.get("/me/jira/"), "jira-token-dialog")
+        with mock.patch("core.views.get_client") as client:
+            client.return_value.myself.return_value = {"displayName": "New"}
+            resp = self.client.post("/me/jira/", {"jira_email": "new@example.com", "jira_token": "tok", "next": "/epics/"})
+        self.assertRedirects(resp, "/epics/", fetch_redirect_response=False)
+        self.assertNotContains(self.client.get("/"), "jira-token-dialog")

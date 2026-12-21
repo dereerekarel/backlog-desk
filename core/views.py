@@ -32,6 +32,10 @@ def my_token(request):
             messages.success(request, f"Connected to Jira as {me.get('displayName', 'you')}.")
         except JiraError as exc:
             messages.error(request, str(exc))
+            return redirect("my_token")
+        target = request.POST.get("next", "")
+        if url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}):
+            return redirect(target)
         return redirect("my_token")
     return render(request, "core/my_token.html", {"form": form, "profile": profile})
 
